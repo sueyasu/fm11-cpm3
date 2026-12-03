@@ -36,8 +36,8 @@ bankreg equ 0fd2fh
 signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
 
 ; Reload the CCP from the boot drive on both cold and warm boot.
-; Reset the BDOS disk system first, including any prior transient DMA,
-; user number and multi-sector count. Restore the previous user/drive
+; Restore the DMA and multi-sector count to their standard values;
+; use user zero while reading the system CCP. Restore the previous user/drive
 ; for the CCP after loading, preserving page zero's current drive byte.
 ?ldccp:
 ?rlccp:
@@ -219,6 +219,8 @@ diskio: push psw
         ret
 
 ; GENCPM fills the allocation/checksum vectors and buffer pointers.
+; FFFFh explicitly disables hashing. Zero is a valid hash address,
+; not a sentinel, and would allow the BDOS to overwrite page zero.
 ; XDPH prefix is write/read/login/init, relative drive, type.
 @dtbl:  dw dpha,dphb,dphc,dphd,0,0,0,0
         dw 0,0,0,0,0,0,0,0
@@ -226,25 +228,25 @@ diskio: push psw
         db 0,0
 dpha:   dw 0
         db 0,0,0,0,0,0,0,0,0,0
-        dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0
+        dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
         db 0
         dw diskwrite,diskread,disklogin,diskinit
         db 1,0
 dphb:   dw 0
         db 0,0,0,0,0,0,0,0,0,0
-        dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0
+        dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
         db 0
         dw diskwrite,diskread,disklogin,diskinit
         db 2,0
 dphc:   dw 0
         db 0,0,0,0,0,0,0,0,0,0
-        dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0
+        dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
         db 0
         dw diskwrite,diskread,disklogin,diskinit
         db 3,0
 dphd:   dw 0
         db 0,0,0,0,0,0,0,0,0,0
-        dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0
+        dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
         db 0
 dpb:    dw 64
         db 4,15,1
