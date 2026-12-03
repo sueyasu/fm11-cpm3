@@ -872,8 +872,9 @@ MiniDmaSetupPrivate
         addd    #IOSERVER_PHYS_DELTA
         sta     DMA0_ADDR_H
         stb     DMA0_ADDR_L
-        lda     #$01
+        lda     #IOSERVER_DMA_BANK
         sta     DMA0_BANK
+        lda     #1
         sta     DMA0_COUNT_H
         clr     DMA0_COUNT_L
         rts
@@ -999,8 +1000,9 @@ StdDmaSetupPrivate
         addd    #IOSERVER_PHYS_DELTA
         sta     DMA1_ADDR_H
         stb     DMA1_ADDR_L
-        lda     #$01
+        lda     #IOSERVER_DMA_BANK
         sta     DMA1_BANK
+        lda     #1
         sta     DMA1_COUNT_H
         clr     DMA1_COUNT_L
         rts
