@@ -19,3 +19,16 @@ HDD images: `make boot-hdd` or `make boot8088-hdd`, with optional `HDD_MODEL=m22
 ### Memory requirement
 
 Current builds require at least 256 KiB of physical RAM for the native I/O server and disk cache. CP/M 3 remains nonbanked until banked BIOS integration is complete. Do not boot these images with a 128 KiB configuration.
+
+## RAW / D88 conversion
+
+Use the same tool in either direction; the input extension selects the direction and the output name defaults to the same basename with the other extension. FM-11 2D and mixed-density 2HD geometry are detected automatically. Existing files are protected unless `--force` is specified.
+
+```sh
+python3 tools/raw2d88.py disk.raw disk.d88
+python3 tools/raw2d88.py disk.d88 disk.raw
+python3 tools/raw2d88.py --force build/images/fm11_cpm3_2d.raw
+python3 tests/test_raw2d88.py
+```
+
+For RAW-to-D88, optionally use `--label "FM11 CPM3"`; use `--media 2d` or `--media 2hd` to require a particular geometry. D88-to-RAW sorts sectors by sector ID and rejects malformed or unsupported geometry, concatenated disks and error/deleted sectors. RAW retains sector data, not D88 metadata (label, write protection, density flags or physical sector order). HDD .img files are not supported by this tool.
