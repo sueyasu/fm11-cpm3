@@ -1,0 +1,147 @@
+; FM-11 CP/M 3 loader BIOS, 6809+Z80, 2D drive A only.
+; Link immediately after CPMLDR.REL at its page-aligned BIOS boundary.
+        cseg
+cmd     equ 0fbf6h
+status  equ 0fbf7h
+drive   equ 0fbf8h
+data    equ 0fbf9h
+trackh  equ 0fbfah
+trackl  equ 0fbfbh
+sectorh equ 0fbfch
+sectorl equ 0fbfdh
+dmah    equ 0fbfeh
+dmal    equ 0fbffh
+cpuctl  equ 0fd05h
+bankreg equ 0fd2fh
+
+        jmp boot
+        jmp stop
+        jmp const
+        jmp conin
+        jmp conout
+        jmp noop
+        jmp noop
+        jmp conin
+        jmp home
+        jmp seldsk
+        jmp settrk
+        jmp setsec
+        jmp setdma
+        jmp rdsec
+        jmp fail
+        jmp const
+        jmp sectran
+        jmp const
+        jmp const
+        jmp noop
+        jmp noop
+        jmp noop
+        jmp noop
+        jmp noop
+        jmp noop
+        jmp memmove
+        jmp noop
+        jmp noop
+        jmp noop
+        jmp noop
+        jmp noop
+        jmp noop
+        jmp noop
+
+boot:   di
+        xra a
+        sta bankreg
+        sta drive
+        sta trackh
+        sta trackl
+        sta sectorh
+        sta sectorl
+        mvi a,80h
+        sta dmal
+        xra a
+        sta dmah
+        ret
+stop:   di
+        hlt
+        jmp stop
+noop:   xra a
+        ret
+fail:   mvi a,1
+        ret
+; Preserve BC, DE, HL and stack across CPU handoff.
+iocall: sta cmd
+        xra a
+        sta cpuctl
+        nop
+        lda status
+        ret
+const:  mvi a,10h
+        call iocall
+        ora a
+        jnz noop
+        lda data
+        ret
+conin:  mvi a,11h
+        call iocall
+        ora a
+        jnz noop
+        lda data
+        ret
+conout: mov a,c
+        sta data
+        mvi a,12h
+        jmp iocall
+home:   lxi b,0
+settrk: mov a,b
+        sta trackh
+        mov a,c
+        sta trackl
+        ret
+setsec: mov a,b
+        sta sectorh
+        mov a,c
+        sta sectorl
+        ret
+setdma: mov a,b
+        sta dmah
+        mov a,c
+        sta dmal
+        ret
+seldsk: lxi h,0
+        mov a,c
+        ora a
+        rnz
+        sta drive
+        lxi h,dph
+        ret
+sectran: mov h,b
+        mov l,c
+        ret
+rdsec:  mvi a,1
+        jmp iocall
+; CP/M 3 MOVE: DE source, HL destination, BC byte count.
+memmove: mov a,b
+        ora c
+        rz
+        db 0ebh,0edh,0b0h,0ebh ; XCHG / LDIR / XCHG
+        ret
+; CP/M 3 DPH: 10 scratch/media bytes after XLT, then 6 pointers
+; and hash bank. Explicit loader buffers; no GENCPM allocation.
+dph:    dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpb,0,0,dirbcb,datbcb,0
+        db 0
+dpb:    dw 64
+        db 4,15,1
+        dw 151,127
+        db 0c0h,0
+        dw 0,2
+        db 0,0
+dirbcb: db 0ffh,0,0,0,0,0
+        dw 0,0,dirbuf,0
+datbcb: db 0ffh,0,0,0,0,0
+        dw 0,0,datbuf,0
+dirbuf: ds 128
+datbuf: ds 128
+        db 0
+        end

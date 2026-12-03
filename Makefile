@@ -15,3 +15,22 @@ cpm3-core: prepare
 	$(PYTHON) tools/prepare_cpm3.py --check-core
 clean:
 	rm -rf build/cpm3
+
+LWASM ?= lwasm
+LDR_BUILD := build/cpm3/loader
+.PHONY: cpm3-loader cpm3-loader-2d
+cpm3-loader: cpm3-core
+	mkdir -p $(LDR_BUILD)
+	$(PYTHON) -c 'from pathlib import Path; p=Path("cpm3/fm11/ldrbios.asm"); Path("$(LDR_BUILD)/ldrbios.asm").write_bytes(p.read_bytes().replace(b"\r\n",b"\n").replace(b"\n",b"\r\n"))'
+	cp build/cpm3/core/cpmldr.rel $(LDR_BUILD)/
+	cp cpm3/dist/rmac.com cpm3/dist/link.com $(LDR_BUILD)/
+	cd $(LDR_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" rmac.com ldrbios > ldrbios.rel.log 2>&1
+	cat $(LDR_BUILD)/ldrbios.rel.log
+	$(PYTHON) tools/prepare_cpm3.py --check-asm-log $(LDR_BUILD)/ldrbios.rel.log
+	cd $(LDR_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" link.com '+-cpmldr=cpmldr,ldrbios[oc]' > cpmldr.com.log 2>&1
+	cat $(LDR_BUILD)/cpmldr.com.log
+	test -s $(LDR_BUILD)/cpmldr.com
+	$(LWASM) --6809 --format=raw --define=CPM3_LOADER=1 -I include/6809 -I m6809 --list=$(LDR_BUILD)/ioserver.lst --symbols -o $(LDR_BUILD)/ioserver.bin m6809/ioserver.asm
+	$(LWASM) --6809 --format=raw -o $(LDR_BUILD)/ipl_2d.bin m6809/ipl_2d.asm
+cpm3-loader-2d: cpm3-loader
+	$(PYTHON) tools/mk_cpm3_loader.py --ipl $(LDR_BUILD)/ipl_2d.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(LDR_BUILD)

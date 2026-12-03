@@ -13,7 +13,11 @@
 
 
 TRAMPOLINE_BASE equ    $FE00
+        ifdef   CPM3_LOADER
+CPM_SYSTEM_DEST equ    $0100
+        else
 CPM_SYSTEM_DEST equ    $DC00
+        endc
 CPM_SYSTEM_SECTORS equ 26
 CPM_WBOOT_SECTORS equ  22
 CPM_WORK_BASE   equ    $F970
@@ -89,7 +93,11 @@ ColdClearWorkspace
         lbsr    LocalIRQInit
         lda     #$C3
         sta     >$0000
+        ifdef   CPM3_LOADER
+        ldd     #$0001          * Z80 JP 0100h, little-endian operand
+        else
         ldd     #$00F2
+        endc
         std     >$0001
         clra
         sta     >$0003
@@ -210,6 +218,9 @@ ServiceCacheOK
         bra     ServiceDone
 
 ServiceWBoot
+        ifdef   CPM3_LOADER
+        lbra    ServiceBad      * Never reload CP/M 2.2 on a CP/M 3 request
+        endc
         lbsr    CacheReset
         lbcs    ServiceBad
         lbsr    WarmBootReload

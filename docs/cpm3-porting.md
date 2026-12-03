@@ -27,3 +27,7 @@ DEVICE, time/date, optional physical-sector MULTIO, directory hashing and timest
 ## Validation
 
 No CP/M 3 build or boot has been performed at the baseline import. Keep the native server slot/stack/cache bounds explicit. Test both CPU targets, 2D/2HD/HDD, file I/O, warm boot, keyboard and serial, DMA errors, cache flush, and bank boundary copies. Physical hardware validation remains separate from emulator validation.
+
+## Stage 1-B loader test
+
+Run `make cpm3-loader-2d`. This links the rebuilt CPMLDR with the FM-11 loader BIOS at COM origin 0100h, assembles the existing IPL and a CP/M 3 variant of the native server, and produces RAW/D88 in build/cpm3/loader. The 2D filesystem remains OFF=2, 64 logical records/cylinder, 2 KiB blocks. Cylinder 1 contains a zero-padded 26-sector loader rather than the CP/M 2.2 payload. The diagnostic CPM3.SYS is not a real operating system: it verifies directory lookup, reads two descending load records to E080/E000, checks a marker, prints CPMLDR LOAD OK, and halts. For the negative case run tools/mk_cpm3_loader.py with the same arguments and --missing-system (use a different output directory); the loader should report failed to open CPM3.SYS. A real GENCPM output may be supplied with --system after runtime BIOS integration. Stage 1-C owns runtime BIOS, CCP and warm boot. The original server remains available without the CPM3_LOADER define.
