@@ -2,23 +2,24 @@
 """Stage the nonbanked BIOS without modifying the pinned DRI sources."""
 from pathlib import Path
 import shutil
+import re
 from prepare_cpm3 import ROOT, BASE, BUILD, cpm_text
 
 def main():
     dst = BUILD / "system"
     dst.mkdir(parents=True, exist_ok=True)
     src = (BASE / "upstream" / "bioskrnl.asm").read_text()
-    replacements = {
-        "banked\tequ true": "banked\tequ false",
-        "\tmaclib modebaud\t\t; define mode bits": "mb$xonxoff equ 10h",
-        "flush:\n\txra a ! ret\t\t; return with no error": "flush:\n\tjmp ?flushio",
-        "\textrn ?time\t\t; signal time operation": "\textrn ?time,?flushio",
-        "in$scan:\n\tpush h": "in$scan:\n\tmov a,l ! ora a ! jnz in$multi\n\tmov a,h ! cpi 80h ! jz in$crt\n\tcpi 40h ! jz in$tty\n\tjmp in$multi\nin$crt: mvi b,0 ! jmp ?ci\nin$tty: mvi b,1 ! jmp ?ci\nin$multi:\n\tpush h",
-    }
-    for old, new in replacements.items():
-        if src.count(old) != 1:
-            raise ValueError("unexpected upstream BIOS text: " + old)
-        src = src.replace(old, new)
+    replacements = [
+        (r"^banked[ \t]+equ[ \t]+true[ \t]*$", "banked equ false"),
+        (r"^[ \t]*maclib[ \t]+modebaud[^\n]*$", "mb$xonxoff equ 10h"),
+        (r"^flush:[ \t]*\n[ \t]*xra[ \t]+a[ \t]*![ \t]*ret[^\n]*$", "flush:\n\tjmp ?flushio"),
+        (r"^[ \t]*extrn[ \t]+\?time[ \t]*;[ \t]*signal time operation[ \t]*$", "\textrn ?time,?flushio"),
+        (r"^in\$scan:[ \t]*\n[ \t]*push[ \t]+h[^\n]*$", "in$scan:\n\tmov a,l ! ora a ! jnz in$multi\n\tmov a,h ! cpi 80h ! jz in$crt\n\tcpi 40h ! jz in$tty\n\tjmp in$multi\nin$crt: mvi b,0 ! jmp ?ci\nin$tty: mvi b,1 ! jmp ?ci\nin$multi:\n\tpush h"),
+    ]
+    for pattern, new in replacements:
+        src, count = re.subn(pattern, lambda match: new, src, flags=re.MULTILINE)
+        if count != 1:
+            raise ValueError(f"unexpected upstream BIOS match count {count}: {pattern}")
     (dst / "bioskrnl.asm").write_bytes(cpm_text(src.encode("ascii")))
     for name, origin in (("scb.asm", BASE/"upstream"), ("fm11bios.asm", BASE/"fm11"), ("gencpm.dat", BASE/"fm11")):
         (dst/name).write_bytes(cpm_text((origin/name).read_bytes()))
