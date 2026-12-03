@@ -27,13 +27,15 @@ Return to fm11-cpm3. The selected CP/M tools are staged in the working directory
 
 If zxcc is not on PATH, set ZXCC to its absolute executable path.
 
-The smoke test assembles a minimal CSEG module with RMAC and links it as a PRL using LINK. It checks that fresh output files exist. The legacy tools may print errors without a failing exit status; review their output. GENCPM is staged but not yet exercised, because the FM-11 BIOS and configuration are not available.
+The smoke test assembles a minimal CSEG module with RMAC and links it as a PRL using LINK. It checks assembler diagnostics and verifies the PRL header and exact three-byte machine code. The legacy tools may print errors without a failing exit status; review their output. GENCPM is staged but not yet exercised, because the FM-11 BIOS and configuration are not available.
 
 ## Optional source rebuild
 
     make cpm3-core
 
 This stages a separate directory (build/cpm3/core) and uses explicit core-only rules derived from upstream to rebuild bdos3.spr, bnkbdos3.spr, resbdos3.spr, cpmldr.rel and ccp.com. It requires ZXCC and a host C compiler (hexpat). The remaining standard utilities are supplied as pinned prebuilt binaries. Full source rebuild of the PL/M and PL/I utilities requires the original upstream distribution and additional tools (Thames/ISIS and PL/I); it is outside Stage 1-A.
+
+Assembly sources and macro libraries are converted to CRLF in the generated working directories. The pinned imports remain byte-identical. RMAC 1.1 may merge LF-only source lines, emit diagnostics, or hang; assembly diagnostics are checked even when ZXCC returns zero.
 
 Each RMAC/MAC/LINK invocation has a default 120-second timeout and a per-target log in build/cpm3/core. Exit status 124 means timeout. Use `make cpm3-core CPM_TIMEOUT=300` only if the logs indicate normal progress. The core work directory is recreated on each run; save logs before retrying. The imported development tools are inputs, never rebuilt.
 

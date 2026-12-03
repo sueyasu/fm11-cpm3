@@ -4,6 +4,9 @@
 MAKEFLAGS += -r
 ZXCC ?= zxcc
 CPM_TIMEOUT ?= 120
+PYTHON ?= python3
+CHECK_ASM := $(PYTHON) ../../../tools/prepare_cpm3.py --check-asm-log
+.DELETE_ON_ERROR:
 .PHONY: all
 all: bdos3.spr bnkbdos3.spr resbdos3.spr cpmldr.rel ccp.com
 # No implicit rules to build the prebuilt assembler or linker.
@@ -22,6 +25,7 @@ cpmbdos.asm: cpmbdos2.asm conbdos.asm bdos30.asm
 	cat $^ > $@
 cpmbdosx.rel cpmbdos.rel resbdos.rel cpmldr.rel loader3.rel: %.rel: %.asm makedate.lib rmac.com
 	$(call run,rmac.com,$*)
+	$(CHECK_ASM) "$@.log"
 bdos3.spr: cpmbdosx.rel link.com
 	$(call run,link.com,bdos3 +-= cpmbdosx +-[os])
 bnkbdos3.spr: cpmbdos.rel link.com
@@ -32,6 +36,7 @@ loader3.prl: loader3.rel link.com
 	$(call run,link.com,loader3 +-[OP])
 ccp3.hex ccpdate.hex: %.hex: %.asm makedate.lib mac.com
 	$(call run,mac.com,$*)
+	$(CHECK_ASM) "$@.log"
 hexpat: hexpat.c
 	$(CC) -o $@ $<
 loader3a.tmp: loader3.prl
