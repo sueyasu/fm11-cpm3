@@ -34,7 +34,7 @@ Run `make cpm3-loader-2d`. This links the rebuilt CPMLDR with the FM-11 loader B
 
 ## Stage 1-C nonbanked runtime
 
-`make boot-2d` stages the upstream BIOS kernel for nonbanked operation, builds the FM-11 platform module and SCB, links BIOS3.SPR, runs GENCPM with the checked-in configuration and installs CPM3.SYS, CCP.COM and utilities on the 2D image. Output: build/cpm3/system/image/fm11_cpm3_2d.d88 and .raw.
+`make boot-2d` stages the upstream BIOS kernel for nonbanked operation, builds the FM-11 platform module and SCB, links BIOS3.SPR, runs GENCPM with the checked-in configuration and installs CPM3.SYS, CCP.COM and utilities on the 2D image. Output: build/images/fm11_cpm3_2d.d88 and .raw.
 
 MEMTOP=FA leaves the FBxx mailbox and FC00-FFFF I/O region outside the generated system. The image builder checks the load header for nonbanked operation and range safety. The BIOS exposes A-D (2D), CRT and fixed-rate TTY, 128-byte logical sectors, native cache FLUSH, and reloads the 25-record CCP from A: on warm boot. No clock, bank switching, 2HD or HDD is advertised at this stage. GENCPM allocates the runtime disk buffers and allocation vectors. If AUTO DISPLAY asks unexpected questions, record the output and stop rather than accepting a banked or unsafe top-memory configuration.
 
@@ -44,10 +44,14 @@ Initial validation: boot to A>, DIR, SHOW, DEVICE, PIP TEST.COM=DIR.COM, DIR TES
 
 Both runtime configurations expose A-D as 2D and E-H as 2HD, using the existing 128-byte mailbox sector interface. The 2HD DPB has SPT=104, BSH=5, BLM=31, EXM=3, DSM=242, DRM=127, AL0=80h, OFF=2, PSH=PSM=0. The existing 2HD IPL and server load the same CPMLDR payload from T1/H0; the loader maps its logical A to the native BOOTDRV and selects the corresponding DPB. Runtime CCP is reloaded from that boot drive, including on WBOOT after changing the current drive. GENCPM sets the CCP initial drive to A or E, respectively.
 
-Run make boot-2d and make boot-2hd sequentially. The 2HD output is build/cpm3/system-2hd/image/fm11_cpm3_2hd.d88 and .raw. The 2D output path is unchanged. Diagnostic-only make cpm3-loader-2hd is available. Do not boot with another bootable disk taking precedence. Test 2HD-only cold boot to E>, DIR, PIP, warm boot and persistence, then attach both media and test cross-drive copies. The mixed-density raw format has no padding. Original CPMLDR signon remains unchanged.
+Run make boot-2d and make boot-2hd sequentially. The 2HD output is build/images/fm11_cpm3_2hd.d88 and .raw. All final images share build/images/. Diagnostic-only make cpm3-loader-2hd is available. Do not boot with another bootable disk taking precedence. Test 2HD-only cold boot to E>, DIR, PIP, warm boot and persistence, then attach both media and test cross-drive copies. The mixed-density raw format has no padding. Original CPMLDR signon remains unchanged.
 
 ## Stage 2-B: 8088+Z80
 
 The shared loader and runtime BIOS query mailbox command 0Bh to select the native CPU's fixed RAM bank (0 for 6809, 1 for 8088). No separate Z80 system binaries are necessary. The 8088 native server loads the 26-sector CPMLDR at physical 10100h and enters Z80 logical 0100h through the reset jump; the second 2D side starts at 11100h. The old CP/M 2.2 warm reload request is rejected in CP/M 3 mode. Native IPLs, FDC/DMA, cache, serial and interrupt-driven console are reused.
 
-Run `make boot8088-2d` and `make boot8088-2hd` sequentially (NASM required). Images are in build/cpm3/i8086/multi1-irq1/image/fm11_cpm3_8088_2d.d88 and fm11_cpm3_8088_2hd.d88, with matching RAW files. Optional MULTI_SECTOR=0 CONSOLE_IRQ=0 selects the older emulator compatibility paths and a separate output directory. Diagnostic-only targets are cpm3-loader8088-2d and cpm3-loader8088-2hd. 6809 targets retain their existing paths. Test A>/E> boot, file copies in both directions, Ctrl-C on the nonboot drive and persistence after reset. HDD and V20 are outside this stage.
+Run `make boot8088-2d` and `make boot8088-2hd` sequentially (NASM required). Images are in build/images/fm11_cpm3_8088_2d.d88 and fm11_cpm3_8088_2hd.d88, with matching RAW files. Optional MULTI_SECTOR=0 CONSOLE_IRQ=0 selects the older emulator compatibility paths and the separate build/compat/images/ directory. Diagnostic-only targets are cpm3-loader8088-2d and cpm3-loader8088-2hd. 6809 and 8088 targets share build/images/. Test A>/E> boot, file copies in both directions, Ctrl-C on the nonboot drive and persistence after reset. HDD and V20 are outside this stage.
+
+### Image output directories
+
+All boot and diagnostic image targets write only their final RAW and D88 files to `build/images/`, or `build/compat/images/` when MULTI_SECTOR=0 CONSOLE_IRQ=0. Intermediate CPMLDR, BIOS and GENCPM products remain under build/cpm3/. The flags affect the 8088 native code; the 6809 server still uses its existing implementation. Mixed flag combinations use their own multi*-irq* directories. Existing image filenames are unchanged. Old output directories from previous revisions are not migrated automatically.

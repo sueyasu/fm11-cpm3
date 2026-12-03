@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 import struct
+import tempfile
 import mk2d_d88
 import mk2hd_d88
 
@@ -47,9 +48,14 @@ def main():
     if not 0 < len(loader) <= CPM_SYSTEM_SIZE or loader[0] != 0x31:
         p.error("invalid CPMLDR COM or loader exceeds cylinder-1 payload")
     args.output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="fm11-cpm3-") as tmp:
+        build_image(args, p, loader, Path(tmp))
+
+
+def build_image(args, p, loader, staging):
     files = []
     if not args.missing_system:
-        sysfile = args.output / "CPM3.SYS"
+        sysfile = staging / "CPM3.SYS"
         sysfile.write_bytes(args.system.read_bytes() if args.system else diagnostic_system())
         files.append(sysfile)
     if args.runtime:
@@ -61,7 +67,7 @@ def main():
         top, pages, btop, bpages, entry = struct.unpack_from("<BBBBH", system)
         if not pages or bpages or top > 0xfb or top <= pages or (top-pages)*256 < 0x1b00 or not (top-pages)*256 <= entry < top*256 or len(system) < 256 + pages*256:
             p.error("unsafe or incomplete nonbanked CPM3.SYS load map")
-        ccp = args.output / "CCP.COM"
+        ccp = staging / "CCP.COM"
         ccp.write_bytes(args.ccp.read_bytes())
         if ccp.stat().st_size != 3200:
             p.error("unexpected CCP.COM size")
