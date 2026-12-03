@@ -1,5 +1,5 @@
 ; FM-11 8088+Z80 IPL, adapted from fm11-cpm86 8f094f9 (MIT).
-; ROM enters 07C0:0000. Load native server at physical 04000h.
+; ROM enters 07C0:0000. Load native server at physical 20000h.
 cpu 8086
 bits 16
 org 0
@@ -64,7 +64,7 @@ relocate:
 boot:
     xor ax,ax
     mov ds,ax
-    mov bx,NATIVE_PHYS       ; DMA destination in physical bank zero
+    mov bx,NATIVE_DMA_ADDR       ; DMA destination in native physical bank
     xor bp,bp                 ; cylinder
     xor di,di                 ; C0/H0 128-byte sectors
     mov si,5                ; skip ROM-loaded IPL
@@ -81,7 +81,7 @@ boot:
     dec cl
 .size_ready:
     shl ax,cl
-    mov cx,NATIVE_PHYS+NATIVE_SLOT
+    mov cx,NATIVE_DMA_ADDR+NATIVE_SLOT
     sub cx,bx
     cmp ax,cx
     jbe .count_ready
@@ -100,7 +100,7 @@ boot:
     call read_run
     jc halt
     add bx,[cs:transfer_bytes]
-    cmp bx,NATIVE_PHYS+NATIVE_SLOT
+    cmp bx,NATIVE_DMA_ADDR+NATIVE_SLOT
     je loaded
 %if !MULTI_SECTOR
     inc si
@@ -125,7 +125,7 @@ halt:
     hlt
     jmp .again
 
-; BX=DMA destination (bank 0); BP=cylinder; DI=head; SI=sector.
+; BX=DMA destination (native bank); BP=cylinder; DI=head; SI=sector.
 ; Preserves BX/BP/DI/SI, clobbers AX/CX/DX.
 ; Return CF=0 only when FDC succeeded and DMA terminal count asserted.
 read_run:
@@ -152,7 +152,7 @@ read_run:
     out dx,al
     xor al,al
     mov dx,DMA_BANK
-    xor al,al
+    mov al,NATIVE_DMA_BANK
     out dx,al
     mov dx,DMA_MODE
     mov al,0x45              ; channel 1, I/O to RAM

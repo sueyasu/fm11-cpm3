@@ -2,7 +2,7 @@
 ; FM-11 8088 MDC HDD read-only first-stage helpers.
 ; Disk IPL switches the MDC to binary LBA after the standard ROM handoff.
 ; Input hdd_read_sector: SI=physical sector LBA (0..63), BX=physical RAM
-; destination (below 64 KiB). Preserves general registers, returns CF.
+; destination offset in NATIVE_DMA_BANK. Preserves general registers, returns CF.
 hdd_set_binary:
     mov dx,0xfdc2
     mov al,0x20              ; HDD0, DMA2
@@ -41,7 +41,8 @@ hdd_read_sector:
     xor al,al
     out dx,al                ; 0x00ff count = 256 bytes
     mov dx,0x22
-    out dx,al                ; DMA bank 0
+    mov al,NATIVE_DMA_BANK
+    out dx,al                ; native DMA bank
     mov dx,0x1b
     mov al,0x46              ; single, IO-to-memory, DMA2
     out dx,al

@@ -10,7 +10,7 @@
 *   T0/H1/S1-S13 : 13 x 256 = $0D00
 *   total                    = $1800
 *
-* The image is loaded into private physical RAM $10000-$117FF, then the
+* The image is loaded into private physical RAM $20000-$217FF, then the
 * IPL establishes the 8 KiB logical resident window at $D000-$EFFF and
 * enters the I/O server with A=BOOT_2HD.
 ********************************************************************
@@ -20,8 +20,7 @@
                     org       $0400
 
 STAGE1_STACK        equ       $2000
-IOSERVER_DMA_ADDR   equ       $0000      * physical $10000, bank=1
-IOSERVER_DMA_BANK   equ       $01
+IOSERVER_DMA_ADDR   equ       $0000      * physical $20000, bank=2
 IOSERVER_H0_SECTORS equ       22
 IOSERVER_H1_SECTORS equ       13
 IOSERVER_FIRSTSEC   equ       5

@@ -67,9 +67,10 @@ MMR_ENABLE      equ     $80
 MMR_PAGE_C      equ     MMR_BASE+$0C
 MMR_PAGE_D      equ     MMR_BASE+$0D
 MMR_PAGE_E      equ     MMR_BASE+$0E
-IOSERVER_PAGE_D equ     $10
-IOSERVER_PAGE_E equ     $11
-IOSERVER_PHYS_DELTA equ  $3000
+IOSERVER_PAGE_D equ     $20
+IOSERVER_PAGE_E equ     $21
+IOSERVER_DMA_BANK equ   $02
+IOSERVER_PHYS_DELTA equ  $3000  * 16-bit offset: D000 + 3000 wraps to 0000
 Z80_WINDOW_BASE equ     $C000
 Z80_WINDOW_END  equ     $D000
 

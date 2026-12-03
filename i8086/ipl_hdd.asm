@@ -45,7 +45,7 @@ relocated:
     pop ds
     call hdd_set_binary
     jc halt
-    mov bx,NATIVE_PHYS
+    mov bx,NATIVE_DMA_ADDR
     mov si,HDD_SERVER_LBA
 .load:
     call hdd_read_sector

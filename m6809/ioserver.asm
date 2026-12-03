@@ -2,8 +2,8 @@
 *
 * The service is linked at logical $D000 with $D000-$EFFF reserved as an
 * 8 KiB resident window.  The IPL currently loads the image at physical
-* $10000 and maps logical $D000-$DFFF to physical $10000-$10FFF; logical
-* $E000-$EFFF maps to physical $11000-$11FFF. The image including
+* $20000 and maps logical $D000-$DFFF to physical $20000-$20FFF; logical
+* $E000-$EFFF maps to physical $21000-$21FFF. The image including
 * workspace may occupy D000-E7FF; E800-EFFF is reserved for the stack.
 *
 * A on entry identifies the boot floppy family: 0=2D Mini FDC, 1=2HD
@@ -28,11 +28,11 @@ BOOT_2HD        equ    $01
 BOOT_HDD        equ    $02
 SYSTEM_TRACK    equ    1
 
-* Two 8 KiB side-track cache windows in physical pages $12-$15.
+* Two 8 KiB side-track cache windows in physical pages $2C-$2F.
 * One window holds up to 32 physical 256-byte sectors.  Lazy fill/write-back.
-CACHE_PAGE_BASE equ    $12
+CACHE_PAGE_BASE equ    $2C
 CACHE_MAX_SECTORS equ  32
-* Private E800-EFFF maps to physical 11800-11FFF; never use CP/M TPA.
+* Private E800-EFFF maps to physical 21800-21FFF; never use CP/M TPA.
 IOSERVER_STACK_TOP equ $F000
 
         org     $D000

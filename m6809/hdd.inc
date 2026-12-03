@@ -148,7 +148,7 @@ HddShift
 HddPrivate
         ldd     #PhysBuf+IOSERVER_PHYS_DELTA
         std     DMA2_ADDR_H
-        lda     #1
+        lda     #IOSERVER_DMA_BANK
         sta     DMA2_BANK
         bra     HddDmaCount
 HddCacheAddress

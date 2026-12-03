@@ -15,3 +15,7 @@ See [porting plan](docs/cpm3-porting.md) and [CP/M 3 source integration](cpm3/RE
 Build with `make boot-2d`, `make boot-2hd`, `make boot8088-2d`, and `make boot8088-2hd` (sequentially). All final D88 and RAW images are written to `build/images/`. For the 8088 compatibility build, append `MULTI_SECTOR=0 CONSOLE_IRQ=0`; output goes to `build/compat/images/`. Diagnostic loader images use the same output directories. Build intermediates stay under `build/cpm3/`.
 
 HDD images: `make boot-hdd` or `make boot8088-hdd`, with optional `HDD_MODEL=m2243b` (default m2233b). Output uses the same image directory; existing HDD files are not overwritten. HDD images use the .img extension.
+
+### Memory requirement
+
+Current builds require at least 256 KiB of physical RAM for the native I/O server and disk cache. CP/M 3 remains nonbanked until banked BIOS integration is complete. Do not boot these images with a 128 KiB configuration.
