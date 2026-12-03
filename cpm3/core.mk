@@ -15,7 +15,7 @@ rmac.com mac.com link.com:
 # Log each invocation; report its output even on timeout.
 define run
 	@echo "CP/M tool: $(1) $(2) (log: $@.log)"
-	@timeout "$(CPM_TIMEOUT)s" "$(ZXCC)" $(1) $(2) > "$@.log" 2>&1 || { status=$$?; cat "$@.log"; echo "Tool failed: $(1) $(2), status $$status" >&2; exit $$status; }
+	@timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" $(1) $(2) > "$@.log" 2>&1 || { status=$$?; cat "$@.log"; echo "Tool failed: $(1) $(2), status $$status" >&2; exit $$status; }
 	@cat "$@.log"
 	@test -s "$@"
 endef

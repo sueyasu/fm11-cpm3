@@ -37,7 +37,7 @@ This stages a separate directory (build/cpm3/core) and uses explicit core-only r
 
 Assembly sources and macro libraries are converted to CRLF in the generated working directories. The pinned imports remain byte-identical. RMAC 1.1 may merge LF-only source lines, emit diagnostics, or hang; assembly diagnostics are checked even when ZXCC returns zero.
 
-Each RMAC/MAC/LINK invocation has a default 120-second timeout and a per-target log in build/cpm3/core. Exit status 124 means timeout. Use `make cpm3-core CPM_TIMEOUT=300` only if the logs indicate normal progress. The core work directory is recreated on each run; save logs before retrying. The imported development tools are inputs, never rebuilt.
+Each RMAC/MAC/LINK invocation has a default 120-second timeout and a per-target log in build/cpm3/core. Exit status 124 means timeout. GNU timeout is invoked with --foreground so that ZXCC can configure the controlling terminal without receiving SIGTTOU from job control. A stopped (T) ZXCC process is not an assembler or linker computation hang. Use `make cpm3-core CPM_TIMEOUT=300` only if the logs indicate normal progress. The core work directory is recreated on each run; save logs before retrying. The imported development tools are inputs, never rebuilt.
 
 Build outputs do not replace the pinned imported files. Compare rebuilt modules and tool diagnostics before using them. This host build procedure and smoke test require local execution; they have not yet been exercised in this repository.
 
