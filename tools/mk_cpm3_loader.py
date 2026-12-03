@@ -81,7 +81,7 @@ def build_image(args, p, loader, staging):
         stem = "fm11_cpm3_" + ("" if args.runtime else "loader_")
         if args.cpu == "8088":
             stem += "8088_"
-        path = args.output / (stem + args.model + ".hdd")
+        path = args.output / (stem + args.model + ".img")
         raw = mk_hdd_boot.build_image(
             args.model, args.ipl.read_bytes(), args.ioserver.read_bytes(),
             loader.ljust(CPM_SYSTEM_SIZE, b"\0"), files, cpu=args.cpu, cpm3=True)
