@@ -5,6 +5,7 @@
 
 CPUCTL          equ     $FD05
 
+MBOX_DMA_BANK   equ     $FBF3          * physical middle-window bank, 0..15
 BOOTDRV         equ     $FBF4          * logical boot drive (0=A, 4=E)
 MBOX_BASE       equ     $FBF6
 MBOX_CMD        equ     MBOX_BASE+0

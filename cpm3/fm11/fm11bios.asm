@@ -4,9 +4,10 @@
         public ?ci,?co,?cist,?cost,?cinit,@ctbl
         public ?move,?xmove,?bank,@dtbl,?fmsync
         extrn @civec,@covec,@aivec,@aovec,@lovec
-        extrn @adrv,@trk,@sect,@dma,@cnt
+        extrn @adrv,@trk,@sect,@dma,@cnt,@dbnk,@cbnk
         extrn ?pmsg,?conin
 
+dmabank equ 0fbf3h
 bootdrv equ 0fbf4h
 cmd     equ 0fbf6h
 status  equ 0fbf7h
@@ -20,6 +21,9 @@ dmah    equ 0fbfeh
 dmal    equ 0fbffh
 cpuctl  equ 0fd05h
 bankreg equ 0fd2fh
+; Nonbanked build keeps logical bank zero in the native fixed bank.
+; Banked generation will change this to 1 (bank zero opposite fixed bank).
+bankmode equ 0
 
 ?init:  mvi a,0bh
         call iocall
@@ -28,8 +32,14 @@ bankreg equ 0fd2fh
         lda data
         cpi 2
         jnc initbad
+        sta fixedbank
+        xri bankmode
+        sta bankxor
         sta bankreg
+        sta dmabank
         xra a
+        sta @cbnk
+        sta movepending
         sta 3
         lda bootdrv
         sta 4
@@ -253,6 +263,9 @@ diskwrite:
         sta data
         mvi a,2
 diskio: push psw
+        lda @dbnk
+        call physbank
+        sta dmabank
         lda @adrv
         sta drive
         lhld @trk
@@ -275,14 +288,87 @@ diskio: push psw
 ?fmsync:
         mvi a,4
         jmp iocall
-?time:
-?xmove:
-?bank:  ret
-?move:  mov a,b
+?time:  ret
+
+; Map CP/M logical bank to FD2F physical bank. Banks 2..15 are direct.
+; Preserves BC, DE, HL; A is the bank number.
+physbank:
+        cpi 2
+        rnc
+        push b
+        mov b,a
+        lda bankxor
+        xra b
+        pop b
+        ret
+?bank:  call physbank
+        sta bankreg
+        ret
+
+; XMOVE: B=destination bank, C=source bank, applies only to next MOVE.
+; Code, variables and caller stack must be in common memory.
+?xmove: mov a,b
+        call physbank
+        sta movedst
+        mov a,c
+        call physbank
+        sta movesrc
+        mvi a,1
+        sta movepending
+        ret
+
+; MOVE: DE source, HL destination, BC count. Return advanced addresses.
+; Fixed windows remain fixed regardless of FD2F; bytewise switching
+; handles all window boundaries without relying on a banked scratch area.
+?move:  lda movepending
+        ora a
+        jz movesame
+        xra a
+        sta movepending
+        mov a,b
+        ora c
+        rz
+        lda movesrc
+        push b
+        mov b,a
+        lda movedst
+        cmp b
+        pop b
+        jz movesingle
+moveloop:
+        lda movesrc
+        sta bankreg
+        ldax d
+        push psw
+        lda movedst
+        sta bankreg
+        pop psw
+        mov m,a
+        inx d
+        inx h
+        dcx b
+        mov a,b
+        ora c
+        jnz moveloop
+        jmp moverestore
+movesingle:
+        lda movesrc
+        sta bankreg
+        call movesame
+moverestore:
+        lda @cbnk
+        jmp ?bank
+movesame:
+        mov a,b
         ora c
         rz
         db 0ebh,0edh,0b0h,0ebh
         ret
+fixedbank: db 0
+bankxor: db 0
+movesrc: db 0
+movedst: db 0
+movepending: db 0
 
 ; GENCPM fills the allocation/checksum vectors and buffer pointers.
 ; FFFFh explicitly disables hashing. Zero is a valid hash address,

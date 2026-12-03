@@ -46,6 +46,7 @@ IoServerStart
         lsla
         lsla
         sta     BOOTDRV
+        clr     MBOX_DMA_BANK
         clr     MBOX_CMD
         clr     MBOX_STATUS
         clr     LocalKeyValid
@@ -708,8 +709,11 @@ RldBad
         rts
 
 ValidateDmaRange
+        lda     MBOX_DMA_BANK
+        cmpa    #15
+        bhi     VdmBad
         ldd     MBOX_DMA_H
-        cmpd    #$FB80
+        cmpd    #$FB73
         bhi     VdmBad
         andcc   #$FE
         rts
@@ -1294,11 +1298,36 @@ MapZ80DmaWindow
         lsra
         lsra
         lsra
-        sta     MMR_PAGE_C
+        lbsr    MapZ80Page
         tfr     y,d
         anda    #$0F
         ora     #$C0
         tfr     d,y
+        rts
+
+* A is the logical 4 KiB page. Fixed windows always use physical bank 0.
+MapZ80Page
+        cmpa    #4
+        blo     MzpSet
+        cmpa    #12
+        bhs     MzpSet
+        pshs    a
+        lda     MBOX_DMA_BANK
+        lsla
+        lsla
+        lsla
+        lsla
+        adda    ,s+
+MzpSet
+        sta     MMR_PAGE_C
+        rts
+
+NextZ80Page
+        lda     MMR_PAGE_C
+        anda    #$0F
+        inca
+        lbsr    MapZ80Page
+        ldy     #Z80_WINDOW_BASE
         rts
 
 RestoreZ80Window
@@ -1323,8 +1352,7 @@ CrhLoop
         beq     CrhDone
         cmpy    #Z80_WINDOW_END
         bne     CrhLoop
-        inc     MMR_PAGE_C
-        ldy     #Z80_WINDOW_BASE
+        lbsr    NextZ80Page
         bra     CrhLoop
 CrhDone
         lbsr    RestoreZ80Window
@@ -1351,8 +1379,7 @@ CwhLoop
         beq     CwhDone
         cmpy    #Z80_WINDOW_END
         bne     CwhLoop
-        inc     MMR_PAGE_C
-        ldy     #Z80_WINDOW_BASE
+        lbsr    NextZ80Page
         bra     CwhLoop
 CwhDone
         lbsr    RestoreZ80Window

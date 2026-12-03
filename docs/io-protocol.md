@@ -155,3 +155,7 @@ The native 6809/8088 I/O service owns:
 RAW_DISK_API at BIOS+39h (F239h), operations 07h..0Bh. See
 [format-api.md](format-api.md) for the physical address, length, and
 cache contract.
+
+## CP/M 3 bank-aware logical record I/O
+
+The byte at FBF3h is the physical FD2F middle-window bank (0..15) for commands 01h and 02h. The ten-byte mailbox at FBF6h remains unchanged. Fixed low and high windows use physical bank 0 on 6809 or bank 1 on 8088 regardless of FBF3h. Transfers split at 4000h/C000h and, on 6809, at every 4 KiB page. The maximum logical record start is FB73h, leaving FBF3h–FBFFh untouched. The loader initializes FBF3h to the native fixed bank; the runtime translates the BIOS SETBNK parameter separately from the execution bank. Raw commands 07h–0Ah retain the nonbanked physical-buffer contract pending FORMAT adaptation. No claim is made that an arbitrary bank number below 16 is installed; GENCPM allocation and capacity detection are separate work.

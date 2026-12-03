@@ -1,6 +1,7 @@
 ; FM-11 CP/M 3 loader BIOS, 6809/8088+Z80, 2D/2HD/HDD boot drive, presented to LDRBDOS as logical A.
 ; Link immediately after CPMLDR.REL at its page-aligned BIOS boundary.
         cseg
+dmabank equ 0fbf3h
 bootdrv equ 0fbf4h
 cmd     equ 0fbf6h
 status  equ 0fbf7h
@@ -60,6 +61,7 @@ boot:   di
         cpi 2
         jnc stop
         sta bankreg
+        sta dmabank
         xra a
         sta trackh
         sta trackl

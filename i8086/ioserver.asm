@@ -41,6 +41,7 @@ server_cold_init:
     mov cx,0x278
     rep stosb
 %endif
+    mov byte [es:MBOX_DMA_BANK],1
     mov byte [es:MBOX_CMD],0
     mov byte [es:MBOX_STATUS],0
 %if CONSOLE_IRQ
@@ -300,9 +301,11 @@ reload_hdd_system:
 ; cur_track = cylinder*2 + side; cur_sector = record within one side.
 ; Mailbox and DPBs retain their existing cylinder-based geometry.
 decode_request:
+    cmp byte [es:MBOX_DMA_BANK],15
+    ja .bad
     mov ax,[es:MBOX_DMA]
     xchg al,ah
-    cmp ax,0xfb80
+    cmp ax,0xfb73
     ja .bad
     mov [request_dma],ax
     mov ax,[es:MBOX_TRACK]
@@ -420,13 +423,8 @@ read_record:
     call cache_ensure
     jc .done
     call cache_record_address
-    mov di,[request_dma]
-    push ds
-    mov ds,ax
-    mov si,bx
-    mov cx,64
-    rep movsw
-    pop ds
+    xor dl,dl
+    call copy_guest_record
     clc
 .done:
     ret
@@ -445,17 +443,8 @@ write_record:
     call cache_ensure
     jc .done
     call cache_record_address
-    mov di,bx
-    mov si,[request_dma]
-    push ds
-    push es
-    push es
-    pop ds               ; source = CP/M memory
-    mov es,ax            ; destination = selected cache window
-    mov cx,64
-    rep movsw
-    pop es
-    pop ds
+    mov dl,1
+    call copy_guest_record
     call cache_mark_dirty
     cmp byte [cache_write_type],1
     jne .ok
@@ -464,6 +453,64 @@ write_record:
 .ok:
     clc
 .done:
+    ret
+
+; AX=cache segment, BX=cache record offset, DL=0 read / 1 write.
+; Keep ES at the fixed mailbox segment outside each copy chunk.
+; Split at 4000h and C000h, including odd-address records.
+copy_guest_record:
+    mov bp,ax
+    mov si,bx
+    mov di,[request_dma]
+    mov cx,128
+.chunk:
+    push cx
+    mov ax,CPM_SEG
+    mov bx,0x4000
+    cmp di,bx
+    jb .limit
+    mov bx,0xc000
+    cmp di,bx
+    jae .high
+    xor ax,ax
+    mov ah,[es:MBOX_DMA_BANK]
+    shl ax,1
+    shl ax,1
+    shl ax,1
+    shl ax,1
+    jmp short .limit
+.high:
+    mov bx,0xfc00
+.limit:
+    sub bx,di
+    cmp cx,bx
+    jbe .count
+    mov cx,bx
+.count:
+    push cx
+    push ds
+    push es
+    mov ds,bp
+    mov es,ax
+    test dl,dl
+    jz .read
+    push ds
+    push es
+    pop ds
+    pop es
+    xchg si,di
+    rep movsb
+    xchg si,di
+    jmp short .restore
+.read:
+    rep movsb
+.restore:
+    pop es
+    pop ds
+    pop bx
+    pop cx
+    sub cx,bx
+    jnz .chunk
     ret
 
 %include "i8086/track_cache.inc"
