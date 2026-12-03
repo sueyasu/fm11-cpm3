@@ -19,9 +19,11 @@ CPM_SYSTEM_DEST equ    $0100
 CPM_SYSTEM_DEST equ    $DC00
         endc
 CPM_SYSTEM_SECTORS equ 26
+        ifndef  CPM3_LOADER
 CPM_WBOOT_SECTORS equ  22
 CPM_WORK_BASE   equ    $F970
 CPM_WORK_LEN    equ    $0278
+        endc
 BOOTTYPE        equ    $FBF5
 BOOT_2D         equ    $00
 BOOT_2HD        equ    $01
@@ -81,6 +83,7 @@ InstallTrampoline
         lbsr    ColdBootLoadSystem
         bcs     ColdBootFail
 
+        ifndef  CPM3_LOADER
         ldx     #CPM_WORK_BASE
         ldu     #CPM_WORK_LEN
         clra
@@ -89,6 +92,7 @@ ColdClearWorkspace
         leau    -1,u
         cmpu    #0
         bne     ColdClearWorkspace
+        endc
 
         lbsr    SerialInit
         lbsr    LocalIRQInit
@@ -221,7 +225,7 @@ ServiceCacheOK
 ServiceWBoot
         ifdef   CPM3_LOADER
         lbra    ServiceBad      * Never reload CP/M 2.2 on a CP/M 3 request
-        endc
+        else
         lbsr    CacheReset
         lbcs    ServiceBad
         lbsr    WarmBootReload
@@ -231,6 +235,7 @@ ServiceWBoot
         clr     AnsiParam
         clr     AnsiPrivate
         bra     ServiceCacheOK
+        endc
 
 * Local console output is parsed as ANSI/VT100 and translated to the native
 * FM-11 Display Sub System controls by ansi_console.inc.
@@ -740,8 +745,6 @@ DecodeLogicalSector
         bhs     DlsBad
         cmpb    #64
         bhs     DlsBad
-        ldx     #MINIFDC
-        stx     PhysFdcBase
         clr     PhysSide
         cmpb    #32
         blo     DlsHaveSide
@@ -755,8 +758,6 @@ Dls2HD
         bhs     DlsBad
         cmpb    #104
         bhs     DlsBad
-        ldx     #STDFDC
-        stx     PhysFdcBase
         clr     PhysSide
         cmpb    #52
         blo     DlsHaveSide
@@ -1214,9 +1215,11 @@ InitBootFail
 
 ColdBootLoadSystem
         ldu     #CPM_SYSTEM_SECTORS
+        ifndef  CPM3_LOADER
         bra     ReloadSystem
 WarmBootReload
         ldu     #CPM_WBOOT_SECTORS
+        endc
 ReloadSystem
         lbsr    InitBootSystemRead
         bcs     ReloadFail
@@ -1405,7 +1408,6 @@ PhysTrack       rmb     1       * HDD side-track low byte
 PhysSide        rmb     1       * HDD side-track high byte
 PhysSector      rmb     1
 PhysHalf        rmb     1
-PhysFdcBase     rmb     2
 PhysDrive       rmb     1
 PhysIs2HD       rmb     1       * 0=2D, 1=2HD, 2=HDD
 WBootDest       rmb     2

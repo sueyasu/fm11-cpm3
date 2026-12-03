@@ -53,6 +53,7 @@ cpm3-loader: cpm3-core
 	$(LWASM) --6809 --format=raw -o $(LDR_BUILD)/ipl_2d.bin m6809/ipl_2d.asm
 	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_2hd.bin m6809/ipl_2hd.asm
 	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_hdd.bin m6809/ipl_hdd.asm
+	$(PYTHON) -c 'from pathlib import Path; p=Path("$(LDR_BUILD)"); sizes=[(p/n,limit) for n,limit in (("ioserver.bin",0x1800),("ipl_2d.bin",512),("ipl_2hd.bin",512),("ipl_hdd.bin",512))]; print("\\n".join(f"{f}: {f.stat().st_size}/{limit} bytes" for f,limit in sizes)); assert all(0 < f.stat().st_size <= limit for f,limit in sizes), "native boot slot exceeded"'
 cpm3-loader-2d: cpm3-loader
 	$(PYTHON) tools/mk_cpm3_loader.py --ipl $(LDR_BUILD)/ipl_2d.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(IMAGE_BUILD)
 

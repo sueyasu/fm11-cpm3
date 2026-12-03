@@ -25,8 +25,10 @@ def build_image(model: str, ipl: bytes, server: bytes, system: bytes, files=(), 
     size = cylinders * heads * SPT * SECTOR
     reserved = heads * SPT * SECTOR
     if cpu == '6809':
-        if not 0 < len(ipl) <= 512 or not 0 < len(server) <= SERVER_SIZE:
-            raise ValueError("6809 IPL or native server exceeds slot")
+        if not 0 < len(ipl) <= 512:
+            raise ValueError(f"6809 IPL: {len(ipl)} bytes; expected 1..512")
+        if not 0 < len(server) <= SERVER_SIZE:
+            raise ValueError(f"6809 native server: {len(server)} bytes; expected 1..{SERVER_SIZE}")
         if ipl[:2] != b'\x1a\x50' or server[:2] != b'\x1a\x50':
             raise ValueError("invalid 6809 IPL or native server signature")
         ipl = ipl.ljust(512, b'\x00')
