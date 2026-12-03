@@ -1,0 +1,336 @@
+{
+  "repository": "https://github.com/agn453/cpm3",
+  "revision": "ee6123e8a528ce99c8c7b5295dd73e8dcad29e6b",
+  "files": [
+    {
+      "path": "cpm3/dist/bdos3.spr",
+      "source": "cpm3src_unix/cpm-dist/bdos3.spr",
+      "sha": "938b900c952689b2cab265b8e000089a69504496",
+      "size": 9856
+    },
+    {
+      "path": "cpm3/dist/bnkbdos3.spr",
+      "source": "cpm3src_unix/cpm-dist/bnkbdos3.spr",
+      "sha": "8a47dbbec623317f3377dab07761f51efddbfc74",
+      "size": 13568
+    },
+    {
+      "path": "cpm3/dist/ccp.com",
+      "source": "cpm3src_unix/cpm-dist/ccp.com",
+      "sha": "c62ddc3873f6ccea71815ac589fd222c92069bab",
+      "size": 3200
+    },
+    {
+      "path": "cpm3/dist/cpmldr.rel",
+      "source": "cpm3src_unix/cpm-dist/cpmldr.rel",
+      "sha": "6bca96b8045d36c7053b4fc7df5a41c854de2742",
+      "size": 2944
+    },
+    {
+      "path": "cpm3/dist/date.com",
+      "source": "cpm3src_unix/cpm-dist/date.com",
+      "sha": "f2e6173f6de8c6d0e1553d9c4a0761ab2f5e1f61",
+      "size": 3275
+    },
+    {
+      "path": "cpm3/dist/device.com",
+      "source": "cpm3src_unix/cpm-dist/device.com",
+      "sha": "a967d36d6f07c33cc21d5aab65ba66b49f28fa42",
+      "size": 7296
+    },
+    {
+      "path": "cpm3/dist/dir.com",
+      "source": "cpm3src_unix/cpm-dist/dir.com",
+      "sha": "b34e483dd80e9373b151c79d624aec88bde4bba3",
+      "size": 14559
+    },
+    {
+      "path": "cpm3/dist/dump.com",
+      "source": "cpm3src_unix/cpm-dist/dump.com",
+      "sha": "2b5d4abcbfbb3ecf5a3b2cbe1aa62d8d25d98789",
+      "size": 960
+    },
+    {
+      "path": "cpm3/dist/ed.com",
+      "source": "cpm3src_unix/cpm-dist/ed.com",
+      "sha": "27505855f5d0cdc826316b17ddf4da1e792c0a0f",
+      "size": 9282
+    },
+    {
+      "path": "cpm3/dist/erase.com",
+      "source": "cpm3src_unix/cpm-dist/erase.com",
+      "sha": "1b3b5c757684a3ee92a08bce789c75029140dd0e",
+      "size": 3753
+    },
+    {
+      "path": "cpm3/dist/gencom.com",
+      "source": "cpm3src_unix/cpm-dist/gencom.com",
+      "sha": "d8444f93e79d1df433f20ab8d5f9c26a707c39eb",
+      "size": 14630
+    },
+    {
+      "path": "cpm3/dist/gencpm.com",
+      "source": "cpm3src_unix/cpm-dist/gencpm.com",
+      "sha": "679d2e6913acc37982c3bf6653f90be6ee86b540",
+      "size": 21183
+    },
+    {
+      "path": "cpm3/dist/get.com",
+      "source": "cpm3src_unix/cpm-dist/get.com",
+      "sha": "189478aaceade97e9a5afe8e3126b20a70a2eaca",
+      "size": 6656
+    },
+    {
+      "path": "cpm3/dist/help.com",
+      "source": "cpm3src_unix/cpm-dist/help.com",
+      "sha": "a5d95cecfbcbc2cdefbab5ec14dae8fd260d9b30",
+      "size": 6988
+    },
+    {
+      "path": "cpm3/dist/help.hlp",
+      "source": "cpm3src_unix/cpm-dist/help.hlp",
+      "sha": "428c767a5a0f94b958ff3496965f7eba31b13cef",
+      "size": 63488
+    },
+    {
+      "path": "cpm3/dist/initdir.com",
+      "source": "cpm3src_unix/cpm-dist/initdir.com",
+      "sha": "c6db99e47b0593e3461c5537467a73d6a5d69430",
+      "size": 32768
+    },
+    {
+      "path": "cpm3/dist/link.com",
+      "source": "cpm3src_unix/cpm-dist/link.com",
+      "sha": "e188fb92b474883e1fdd1cc2013d3ac735dadf0d",
+      "size": 15744
+    },
+    {
+      "path": "cpm3/dist/mac.com",
+      "source": "cpm3src_unix/cpm-dist/mac.com",
+      "sha": "f49e835a181bb857bfa4f40c77063233894174dd",
+      "size": 11776
+    },
+    {
+      "path": "cpm3/dist/pip.com",
+      "source": "cpm3src_unix/cpm-dist/pip.com",
+      "sha": "231570378e0988b874861a6c662f7448ec74d205",
+      "size": 8660
+    },
+    {
+      "path": "cpm3/dist/put.com",
+      "source": "cpm3src_unix/cpm-dist/put.com",
+      "sha": "03f552e3560e877adaee07761f8be5fc52052aed",
+      "size": 7040
+    },
+    {
+      "path": "cpm3/dist/rename.com",
+      "source": "cpm3src_unix/cpm-dist/rename.com",
+      "sha": "0005d07cd30dcb8875821bc39c934e4863ed4461",
+      "size": 2894
+    },
+    {
+      "path": "cpm3/dist/resbdos3.spr",
+      "source": "cpm3src_unix/cpm-dist/resbdos3.spr",
+      "sha": "8d26afe627d557547294ff1bb3e27f018adef561",
+      "size": 2048
+    },
+    {
+      "path": "cpm3/dist/rmac.com",
+      "source": "cpm3src_unix/cpm-dist/rmac.com",
+      "sha": "4d2393ce2b5cdb4512818b4809a99a0268d82590",
+      "size": 13568
+    },
+    {
+      "path": "cpm3/dist/save.com",
+      "source": "cpm3src_unix/cpm-dist/save.com",
+      "sha": "03ceb989a916be1b2ea8b29143f5d1dcaffc05e4",
+      "size": 1792
+    },
+    {
+      "path": "cpm3/dist/set.com",
+      "source": "cpm3src_unix/cpm-dist/set.com",
+      "sha": "b576c971762d51110ac037c0a308a555096f0fcd",
+      "size": 10368
+    },
+    {
+      "path": "cpm3/dist/setdef.com",
+      "source": "cpm3src_unix/cpm-dist/setdef.com",
+      "sha": "439ecd4881c2c035bdfa225154b1f66acc898e84",
+      "size": 4272
+    },
+    {
+      "path": "cpm3/dist/show.com",
+      "source": "cpm3src_unix/cpm-dist/show.com",
+      "sha": "f215f7797f7c95b670d37095227928b1e24f2419",
+      "size": 8398
+    },
+    {
+      "path": "cpm3/dist/sid.com",
+      "source": "cpm3src_unix/cpm-dist/sid.com",
+      "sha": "9cdf225d1a46330c2fe1fd339b8a2db30f36d486",
+      "size": 7936
+    },
+    {
+      "path": "cpm3/dist/submit.com",
+      "source": "cpm3src_unix/cpm-dist/submit.com",
+      "sha": "fdfa290a945818392fa49a28d927c11ac2a7ef28",
+      "size": 5376
+    },
+    {
+      "path": "cpm3/dist/type.com",
+      "source": "cpm3src_unix/cpm-dist/type.com",
+      "sha": "664af440c3cd5adb548a13ca0b096ec404e49451",
+      "size": 3040
+    },
+    {
+      "path": "cpm3/upstream/CPM3FIX.PAT",
+      "source": "cpm3src_unix/CPM3FIX.PAT",
+      "sha": "80ac28218f905d2d119033c71de4bab9d7c6c932",
+      "size": 34365
+    },
+    {
+      "path": "cpm3/upstream/LICENSE.html",
+      "source": "cpm3src_unix/LICENSE.html",
+      "sha": "993180d0e600a667a0c7b6578ea9083aa60d2e69",
+      "size": 3986
+    },
+    {
+      "path": "cpm3/upstream/Makefile",
+      "source": "cpm3src_unix/Makefile",
+      "sha": "f106e5c1ad197bcd3310a6afe19d145ecbd823d4",
+      "size": 12004
+    },
+    {
+      "path": "cpm3/upstream/README",
+      "source": "cpm3src_unix/README",
+      "sha": "4a5e313575cc307626ed9d506b8513b88d328e69",
+      "size": 1181
+    },
+    {
+      "path": "cpm3/upstream/UPSTREAM-LICENSE",
+      "source": "LICENSE",
+      "sha": "fdddb29aa445bf3d6a5d843d6dd77e10a9f99657",
+      "size": 1211
+    },
+    {
+      "path": "cpm3/upstream/UPSTREAM.md",
+      "source": "README.md",
+      "sha": "972ad8b98b7a71b345093f30b75c276f0b7bbaec",
+      "size": 2973
+    },
+    {
+      "path": "cpm3/upstream/bdos30.asm",
+      "source": "cpm3src_unix/bdos30.asm",
+      "sha": "17ae4b0cefcaa49a203aea17ff98d62082d34d32",
+      "size": 137274
+    },
+    {
+      "path": "cpm3/upstream/bioskrnl.asm",
+      "source": "cpm3src_unix/bioskrnl.asm",
+      "sha": "ae7b77aed523263924e79c64f72fca864e32d458",
+      "size": 15236
+    },
+    {
+      "path": "cpm3/upstream/boot.asm",
+      "source": "cpm3src_unix/boot.asm",
+      "sha": "650e02d8c1398108a41e67e0a54a70d7dcd5be68",
+      "size": 2870
+    },
+    {
+      "path": "cpm3/upstream/ccp3.asm",
+      "source": "cpm3src_unix/ccp3.asm",
+      "sha": "55867fb8780d50da49ed5c11addd51a6922079aa",
+      "size": 62176
+    },
+    {
+      "path": "cpm3/upstream/ccpdate.asm",
+      "source": "cpm3src_unix/ccpdate.asm",
+      "sha": "261fbc875f83679d0d9eecdeb62b187633927341",
+      "size": 158
+    },
+    {
+      "path": "cpm3/upstream/chario.asm",
+      "source": "cpm3src_unix/chario.asm",
+      "sha": "b78c54605a08259b850b34c9f040630e2dbf8693",
+      "size": 4364
+    },
+    {
+      "path": "cpm3/upstream/conbdos.asm",
+      "source": "cpm3src_unix/conbdos.asm",
+      "sha": "ad4b0dac7e9de5c6b506c6f349c1763546b0eca0",
+      "size": 19920
+    },
+    {
+      "path": "cpm3/upstream/cpm3.lib",
+      "source": "cpm3src_unix/cpm3.lib",
+      "sha": "070afe7435de15cb99b3f4b6872220444fdacf18",
+      "size": 4096
+    },
+    {
+      "path": "cpm3/upstream/cpmbdos1.asm",
+      "source": "cpm3src_unix/cpmbdos1.asm",
+      "sha": "5f43a6ffd19fc09d86395411e1f16f2a91baff4b",
+      "size": 15059
+    },
+    {
+      "path": "cpm3/upstream/cpmbdos2.asm",
+      "source": "cpm3src_unix/cpmbdos2.asm",
+      "sha": "7dc2d230b3c9e287ec8133455a714c4a8333e46f",
+      "size": 15063
+    },
+    {
+      "path": "cpm3/upstream/cpmldr.asm",
+      "source": "cpm3src_unix/cpmldr.asm",
+      "sha": "e462d4c5c53100b08d83b7b39117b151a3a156d2",
+      "size": 35905
+    },
+    {
+      "path": "cpm3/upstream/drvtbl.asm",
+      "source": "cpm3src_unix/drvtbl.asm",
+      "sha": "c135a7c03d098a686ef6a4961b5a3cd0803f39ed",
+      "size": 127
+    },
+    {
+      "path": "cpm3/upstream/hexpat.c",
+      "source": "cpm3src_unix/hexpat.c",
+      "sha": "c6dfd2305eaf057b503da3fc6bb307a5a3db9c20",
+      "size": 2215
+    },
+    {
+      "path": "cpm3/upstream/loader3.asm",
+      "source": "cpm3src_unix/loader3.asm",
+      "sha": "116ddd21df8e2eca837506e1b170dd447ccee3e5",
+      "size": 16461
+    },
+    {
+      "path": "cpm3/upstream/makedate.lib",
+      "source": "cpm3src_unix/makedate.lib",
+      "sha": "2aded10fd2bacf55a0a4ba349d47032dfa75c2fa",
+      "size": 435
+    },
+    {
+      "path": "cpm3/upstream/making.txt",
+      "source": "cpm3src_unix/making.txt",
+      "sha": "adb33d3799b5978f43344f4aa6c5f7d0f8b7b1da",
+      "size": 1796
+    },
+    {
+      "path": "cpm3/upstream/move.asm",
+      "source": "cpm3src_unix/move.asm",
+      "sha": "7feb08d8a6817b773ed742a42cd117d4fbd1cf0d",
+      "size": 719
+    },
+    {
+      "path": "cpm3/upstream/resbdos.asm",
+      "source": "cpm3src_unix/resbdos.asm",
+      "sha": "c9c363561e9d5edafbf9123bd0e2874e33d53cc9",
+      "size": 16183
+    },
+    {
+      "path": "cpm3/upstream/scb.asm",
+      "source": "cpm3src_unix/scb.asm",
+      "sha": "243791a27228bb0d697290e4683f1f460759e762",
+      "size": 2356
+    }
+  ]
+}

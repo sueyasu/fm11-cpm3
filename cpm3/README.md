@@ -1,7 +1,13 @@
 # CP/M 3 components
 
-Reserved for the CP/M 3 loader BIOS and runtime BIOS, system generation inputs and upstream OS integration. No CP/M 3 source or binary has been imported yet.
+Upstream: [agn453/cpm3](https://github.com/agn453/cpm3/tree/ee6123e8a528ce99c8c7b5295dd73e8dcad29e6b), pinned at ee6123e8a528ce99c8c7b5295dd73e8dcad29e6b.
 
-Candidate upstream: https://github.com/agn453/cpm3 ; original distribution: https://www.cpm.z80.de/source.html . Before import, identify a pinned revision, check provenance and license terms, and determine the RMAC/LINK/GENCPM toolchain. Keep upstream sources unmodified wherever possible and separate FM-11-specific BIOS code. Retain 8080-compatible instructions where practical; both supported targets use Z80.
+- upstream/: selected original assembly sources, libraries, core build rules and license notices. The full PL/M and PL/I utility build dependencies are intentionally not imported.
+- dist/: original prebuilt core modules, development tools and selected standard utilities.
+- import-manifest.json: original paths, sizes and Git blob hashes of every imported file.
 
-The existing cpm22 directory is a reference baseline, not a substitute for CP/M 3 BDOS or CCP.
+Use `make check` to verify the imported bytes and `make prepare` to stage the distribution in build/cpm3/work. Use `make cpm3-tools-test` to exercise RMAC/LINK under ZXCC. Optional `make cpm3-core` rebuilds the five core modules from assembly using the original selected Makefile rules, ZXCC and a host C compiler. See docs/cpm3-build.md.
+
+The CP/M rights notice is in upstream/LICENSE.html. The upstream repository's separate license is retained in upstream/UPSTREAM-LICENSE. Neither changes the license of FM-11-specific code.
+
+FM-11 loader BIOS, runtime BIOS and CPM3.SYS generation configuration are not yet implemented. The imported cpm22 directory remains a reference baseline.
