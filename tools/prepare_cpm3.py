@@ -51,7 +51,10 @@ def prepare():
 
 def core():
     work = BUILD / "core"
+    if work.exists():
+        shutil.rmtree(work)
     copy_files(BASE / "upstream", work)
+    shutil.copyfile(BASE / "core.mk", work / "Makefile")
     for name in TOOLS:
         shutil.copyfile(BASE / "dist" / name, work / name)
     # The selected upstream Makefile rules build the five core components.
@@ -75,9 +78,9 @@ def smoke(zxcc):
     for name in ("smoke.rel", "smoke.prl"):
         (work / name).unlink(missing_ok=True)
     (work / "smoke.asm").write_text("        cseg\n        mvi a,42h\n        ret\n        end\n", encoding="ascii")
-    subprocess.run([zxcc, "rmac.com", "smoke"], cwd=work, check=True)
+    subprocess.run([zxcc, "rmac.com", "smoke"], cwd=work, check=True, timeout=120)
     require_output(work, "smoke.rel")
-    subprocess.run([zxcc, "link.com", "smoke", "+-[OP]"], cwd=work, check=True)
+    subprocess.run([zxcc, "link.com", "smoke", "+-[OP]"], cwd=work, check=True, timeout=120)
     require_output(work, "smoke.prl")
     # DRI tools may not propagate assembler/linker diagnostics as exit status.
     print("RMAC/LINK output smoke check complete; inspect tool diagnostics above.")
@@ -107,5 +110,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
         sys.exit(str(exc))

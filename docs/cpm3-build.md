@@ -33,7 +33,9 @@ The smoke test assembles a minimal CSEG module with RMAC and links it as a PRL u
 
     make cpm3-core
 
-This stages a separate directory (build/cpm3/core) and uses the selected upstream Makefile targets to rebuild bdos3.spr, bnkbdos3.spr, resbdos3.spr, cpmldr.rel and ccp.com. It requires ZXCC and a host C compiler (hexpat). The remaining standard utilities are supplied as pinned prebuilt binaries. Full source rebuild of the PL/M and PL/I utilities requires the original upstream distribution and additional tools (Thames/ISIS and PL/I); it is outside Stage 1-A.
+This stages a separate directory (build/cpm3/core) and uses explicit core-only rules derived from upstream to rebuild bdos3.spr, bnkbdos3.spr, resbdos3.spr, cpmldr.rel and ccp.com. It requires ZXCC and a host C compiler (hexpat). The remaining standard utilities are supplied as pinned prebuilt binaries. Full source rebuild of the PL/M and PL/I utilities requires the original upstream distribution and additional tools (Thames/ISIS and PL/I); it is outside Stage 1-A.
+
+Each RMAC/MAC/LINK invocation has a default 120-second timeout and a per-target log in build/cpm3/core. Exit status 124 means timeout. Use `make cpm3-core CPM_TIMEOUT=300` only if the logs indicate normal progress. The core work directory is recreated on each run; save logs before retrying. The imported development tools are inputs, never rebuilt.
 
 Build outputs do not replace the pinned imported files. Compare rebuilt modules and tool diagnostics before using them. This host build procedure and smoke test require local execution; they have not yet been exercised in this repository.
 
