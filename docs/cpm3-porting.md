@@ -1,0 +1,29 @@
+# FM-11 CP/M 3 porting plan
+
+## Scope and baseline
+
+Support 6809+Z80 and 8088+Z80, 2D/2HD floppy and MDC HDD, existing CRT/serial console. Exclude V20. Preserve the native disk and console services wherever possible. Imported baseline is fm11-cpm80 v0.2 (0da6a12371cb3df8b57658ca438a46b742d5febc); old documentation and tests are reference material until adapted.
+
+## Stage 1: nonbanked bring-up
+
+Integrate a pinned CP/M 3 distribution, establish host-side generation tooling, implement loader BIOS and runtime BIOS, and boot 6809+Z80 from 2D through CPMLDR, CPM3.SYS and CCP.COM. Reuse native 128-byte logical-sector interface initially (DPB physical-sector parameters must agree); implement CP/M 3 drive/device tables and FLUSH. Do not reuse CP/M 2.2 extension vector offsets +33h/+36h/+39h, which overlap CP/M 3 standard entries. Replace fixed DC00/F200 system reload assumptions and adapt the image builder. Check reserved-track loader size before changing disk geometry. Test basic file operations and warm boot.
+
+## Stage 2: supported hardware
+
+Extend nonbanked port to 8088+Z80, 2HD and HDD boot/data. Retain existing FDC/MDC/DMA and native write-back cache; establish explicit flush and media-change contracts. Adapt FORMAT and test large HDD boundary accesses with disposable images. Verify standard and compatible ROMs and timed FDD mode.
+
+## Stage 3: banked memory
+
+FD2F selects physical 64 KiB bank number only for logical 4000-BFFF. Fixed low 0000-3FFF and high C000-FBFF are in physical bank 0 (6809) or 1 (8088). FC00-FFFF is I/O. Logical CP/M bank 0 maps to FD2F=1 (6809) or 0 (8088); logical bank 1 maps to FD2F=0 or 1 respectively. Additional banks 2 and 3 map directly with 256 KiB installed.
+
+Provisional 256 KiB native layout: physical 20000-21FFF server/stack, 22000-23FFF expansion reserve, 2C000-2FFFF cache. The four middle windows 04000-0BFFF, 14000-1BFFF, 24000-2BFFF, 34000-3BFFF remain available to CP/M. Preserve fixed RAM, interrupt vectors and hardware apertures. 128 KiB support is a later goal requiring alternate non-overlapping native layout.
+
+Implement SELMEM, SETBNK, MOVE/XMOVE and bank-aware mailbox/DMA translation. Split transfers at fixed/banked boundaries and 4 KiB MMR boundaries as needed. Validate fixed-low page zero aliasing, stack safety, GENCPM segment allocation, loader placement and common resident code. Do not allocate the fixed low window as independent OS-bank RAM. Verify physical RAM mapping and installed capacity rather than assuming all FD2F values are distinct. Target common base C000; actual top and TPA are determined by link/generation results, with mailbox reservation. 
+
+## Stage 4: CP/M Plus features
+
+DEVICE, time/date, optional physical-sector MULTIO, directory hashing and timestamps, FORMAT adaptation, regression tests and reproducible builds. Preserve data disk geometry where feasible and test CP/M 2.2 interoperability before enabling extended directory formats.
+
+## Validation
+
+No CP/M 3 build or boot has been performed at the baseline import. Keep the native server slot/stack/cache bounds explicit. Test both CPU targets, 2D/2HD/HDD, file I/O, warm boot, keyboard and serial, DMA errors, cache flush, and bank boundary copies. Physical hardware validation remains separate from emulator validation.

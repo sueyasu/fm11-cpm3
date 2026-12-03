@@ -1,0 +1,174 @@
+********************************************************************
+* FM-11 CP/M-80 2HD IPL
+*
+* FM-11 ROM IPL loads T0/H0/S1-S4.  The 2HD boot track is the
+* standard IBM-style special track: T0/H0 has 26 x 128-byte sectors.
+* The IPL loads a 6 KiB resident 6809 I/O-server slot from the rest of
+* T0/H0 plus the start of T0/H1:
+*
+*   T0/H0/S5-S26 : 22 x 128 = $0B00
+*   T0/H1/S1-S13 : 13 x 256 = $0D00
+*   total                    = $1800
+*
+* The image is loaded into private physical RAM $10000-$117FF, then the
+* IPL establishes the 8 KiB logical resident window at $D000-$EFFF and
+* enters the I/O server with A=BOOT_2HD.
+********************************************************************
+
+                    include   "fm11.inc"
+
+                    org       $0400
+
+STAGE1_STACK        equ       $2000
+IOSERVER_DMA_ADDR   equ       $0000      * physical $10000, bank=1
+IOSERVER_DMA_BANK   equ       $01
+IOSERVER_H0_SECTORS equ       22
+IOSERVER_H1_SECTORS equ       13
+IOSERVER_FIRSTSEC   equ       5
+BOOT_SECTOR_SIZE    equ       128
+NORMAL_SECTOR_SIZE  equ       256
+
+MBOX_LEN            equ       10
+IOSERVER_BASE       equ       $D000
+BOOT_2HD            equ       $01
+
+start               bra       main
+                    fcb       0,0,0,0,0,0,0,0,0,0,0
+
+main                orcc      #$50
+                    lds       #STAGE1_STACK
+
+* Explicitly home the boot drive before loading cylinder zero.
+                    clr       >STDFDC_DRIVE
+                    clr       >DMA1_MODE
+                    lda       #IOSERVER_DMA_BANK
+                    sta       >DMA1_BANK
+                    clr       >STDFDC_SIDE
+                    lbsr      restore_cylinder_zero
+                    lbcs      boot_error
+                    lda       #IOSERVER_FIRSTSEC
+                    sta       >STDFDC_SECTOR
+                    ldx       #IOSERVER_DMA_ADDR
+                    ldd       #IOSERVER_H0_SECTORS*128
+                    lbsr      read_run
+                    lbcs      boot_error
+                    lda       #1
+                    sta       >STDFDC_SIDE
+                    sta       >STDFDC_SECTOR
+                    ldx       #IOSERVER_H0_SECTORS*128
+                    ldd       #IOSERVER_H1_SECTORS*256
+                    lbsr      read_run
+                    lbcs      boot_error
+
+load_done
+                    clr       >DMA1_MODE
+                    clr       >DMA1_BANK
+
+* Ensure the mailbox starts idle before the I/O server takes ownership.
+                    ldx       #MBOX_BASE
+                    ldu       #MBOX_LEN
+                    clra
+clear_mailbox       sta       ,x+
+                    leau      -1,u
+                    cmpu      #0
+                    bne       clear_mailbox
+
+* Build task-0 identity mapping while translation is disabled and reserve
+* two consecutive logical pages for the resident I/O server.
+                    lda       >MMR_CTRL
+                    anda      #$7F
+                    sta       >MMR_CTRL
+                    clr       >MMR_TASK
+
+                    ldx       #MMR_BASE
+                    clra
+init_mmr            sta       ,x+
+                    inca
+                    cmpa      #16
+                    blo       init_mmr
+
+                    lda       #IOSERVER_PAGE_D
+                    sta       >MMR_PAGE_D
+                    lda       #IOSERVER_PAGE_E
+                    sta       >MMR_PAGE_E
+
+                    lda       >MMR_CTRL
+                    ora       #MMR_ENABLE
+                    sta       >MMR_CTRL
+
+* A tells the common resident service which controller family booted us.
+                    lda       #BOOT_2HD
+                    jmp       IOSERVER_BASE
+
+* D=byte count, X=bank-relative destination. One command per side.
+read_run            clr       >DMA1_MODE
+                    stx       >DMA1_ADDR_H
+                    std       >DMA1_COUNT_H
+                    lda       #DMA_READ_MODE
+                    sta       >DMA1_MODE
+                    lda       #$90
+                    sta       >STDFDC_STATUS
+                    ldy       #8
+dma_outer           ldu       #$FFFF
+dma_wait            lda       >DMA1_MODE
+                    bita      #DMA_COMPLETE
+                    bne       dma_done
+                    lda       >STDFDC_STATUS
+                    bita      #FDC_READERR
+                    bne       dma_fail
+                    leau      -1,u
+                    cmpu      #0
+                    bne       dma_wait
+                    leay      -1,y
+                    bne       dma_outer
+dma_fail            clr       >DMA1_MODE
+                    lda       #$D0
+                    sta       >STDFDC_STATUS
+                    orcc      #1
+                    rts
+* Reading HD6844 mode acknowledges DE. Once seen, never poll it again.
+dma_done            lda       >DMA1_COUNT_H
+                    ora       >DMA1_COUNT_L
+                    bne       dma_fail
+                    ldu       #$FFFF
+fdc_finish          lda       >STDFDC_STATUS
+                    bita      #FDC_READERR
+                    bne       dma_fail
+                    bita      #1
+                    beq       fdc_idle
+                    leau      -1,u
+                    cmpu      #0
+                    bne       fdc_finish
+                    bra       dma_fail
+fdc_idle
+                    clr       >DMA1_MODE
+                    andcc     #$FE
+                    rts
+
+* DMA is disabled while a Type I command positions the physical head.
+restore_cylinder_zero
+                    lda       >STDFDC_IRQ
+                    lda       #$0B
+                    sta       >STDFDC_STATUS
+                    ldu       #$FFFF
+restore_wait        lda       >STDFDC_STATUS
+                    bita      #$01
+                    beq       restore_done
+                    leau      -1,u
+                    cmpu      #0
+                    bne       restore_wait
+                    bra       restore_fail
+restore_done        bita      #$90
+                    bne       restore_fail
+                    lda       >STDFDC_TRACK
+                    bne       restore_fail
+                    lda       >STDFDC_IRQ
+                    andcc     #$FE
+                    rts
+restore_fail        lda       >STDFDC_IRQ
+                    orcc      #$01
+                    rts
+
+boot_error          bra       boot_error
+
+                    end       start

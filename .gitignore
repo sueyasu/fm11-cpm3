@@ -1,0 +1,5 @@
+build/
+external/cpm22/*.bin
+external/reference/*
+external/commands/*
+!external/commands/README.md
