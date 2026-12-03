@@ -44,3 +44,7 @@ Build outputs do not replace the pinned imported files. Compare rebuilt modules 
 ## Next
 
 Stage 1-B implements the FM-11 loader BIOS, links it with CPMLDR.REL, and establishes the IPL/server loader handoff. Stage 1-C adds the runtime BIOS and GENCPM configuration, generates CPM3.SYS and boots CCP.COM.
+
+## Expected CCP/loader phase diagnostics
+
+The original loader3.asm deliberately defines forward EQU symbols to expose the loader addresses. The checker permits only these known phase diagnostics in loader3.rel.log and ccp3.hex.log, requires all ten loader address diagnostics, and compares their values against the fixed CCP addresses in the imported ccp3.asm. Other assembler diagnostics remain fatal.

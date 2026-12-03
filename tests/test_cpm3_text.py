@@ -26,6 +26,33 @@ class CpmTextTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     module.check_assembly_log(log)
 
+    def test_expected_phase_diagnostics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "loader3.rel.log"
+            expected = module.ccp_expected_addresses()
+            lines = [f"P{expected[f'equ{i}']:04X} =         equ{i} equ label" for i in range(1, 11)]
+            log.write_text("\n".join(lines))
+            module.check_assembly_log(log)
+            log.write_text("\n".join(lines + ["P0100 = other equ label"]))
+            with self.assertRaises(ValueError):
+                module.check_assembly_log(log)
+            log.write_text("\n".join(["P0101 = equ1 equ label"] + lines[1:]))
+            with self.assertRaises(ValueError):
+                module.check_assembly_log(log)
+            log.write_text("\n".join(lines[1:]))
+            with self.assertRaises(ValueError):
+                module.check_assembly_log(log)
+            log = Path(tmp) / "ccp3.hex.log"
+            log.write_text("P0D80 = equ12 equ ccpend\n")
+            module.check_assembly_log(log)
+            log.write_text("P0D81 = equ12 equ ccpend\n")
+            with self.assertRaises(ValueError):
+                module.check_assembly_log(log)
+            log = Path(tmp) / "other.rel.log"
+            log.write_text("P0100 = equ1 equ label\n")
+            with self.assertRaises(ValueError):
+                module.check_assembly_log(log)
+
 
 if __name__ == "__main__":
     unittest.main()

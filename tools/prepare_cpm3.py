@@ -51,16 +51,52 @@ def copy_cpm_text(src, dst):
     dst.write_bytes(cpm_text(src.read_bytes()))
 
 
+# Forward EQU diagnostics deliberately emitted by the upstream CCP/RSX.
+PHASE_SYMBOLS = ("rsxstart", "fixchain", "fixchain1", "fixchain2", "rsx$chain",
+                 "reloc", "calcdest", "scbaddr", "banked", "rsxend")
+
+
+def ccp_expected_addresses():
+    source = (BASE / "upstream" / "ccp3.asm").read_text()
+    constants = dict((name.lower(), int(value, 16)) for name, value in
+                     re.findall(r"(?im)^\s*([\w$]+)\s+equ\s+([0-9a-f]+)h\b", source))
+    result = {f"equ{i}": constants[name] for i, name in enumerate(PHASE_SYMBOLS, 1)}
+    result["ccporg"] = constants["ccporg"]
+    result["equ11"] = constants["ccporg"]
+    result["equ12"] = 0x0D80
+    return result
+
+
 def check_assembly_log(path):
     # RMAC/MAC can report errors while returning host status zero.
     # Their diagnostic listing prefixes are a letter followed by an
     # address or whitespace, e.g. S0000, E0012, or U followed by spaces.
     data = path.read_bytes().decode("ascii", errors="replace")
+    expected = ccp_expected_addresses() if path.name in ("loader3.rel.log", "ccp3.hex.log") else {}
+    allowed = set()
+    if path.name == "loader3.rel.log":
+        allowed = {f"equ{i}" for i in range(1, 11)} | {"ccporg", "patch"}
+    elif path.name == "ccp3.hex.log":
+        allowed = {f"equ{i}" for i in range(1, 13)}
+    seen = set()
     for line in data.splitlines():
+        phase = re.match(r"^P([0-9A-F]{4})\s*=\s+([\w$]+)\s+equ\b", line, re.I)
+        if phase and phase[2].lower() in allowed:
+            name = phase[2].lower()
+            actual = int(phase[1], 16)
+            if name in expected and actual != expected[name]:
+                raise ValueError(f"CCP/loader address mismatch in {path}: {name}={actual:04X}, expected {expected[name]:04X}")
+            seen.add(name)
+            print(f"Expected forward EQU phase diagnostic: {name}={actual:04X}")
+            continue
         if re.match(r"^[A-Z](?:[0-9A-F]{4}\s|\s{2,})", line):
             raise ValueError(f"assembler diagnostic in {path}: {line}")
         if re.search(r"\b[1-9][0-9]*\s+ERROR(?:S|\(S\))?\b", line, re.I):
             raise ValueError(f"assembler errors in {path}: {line}")
+    if path.name == "loader3.rel.log":
+        required = {f"equ{i}" for i in range(1, 11)}
+        if not required <= seen:
+            raise ValueError(f"missing loader address diagnostics in {path}: {sorted(required - seen)}")
 
 
 def prepare():
