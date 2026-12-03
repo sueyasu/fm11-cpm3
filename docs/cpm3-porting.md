@@ -31,3 +31,11 @@ No CP/M 3 build or boot has been performed at the baseline import. Keep the nati
 ## Stage 1-B loader test
 
 Run `make cpm3-loader-2d`. This links the rebuilt CPMLDR with the FM-11 loader BIOS at COM origin 0100h, assembles the existing IPL and a CP/M 3 variant of the native server, and produces RAW/D88 in build/cpm3/loader. The 2D filesystem remains OFF=2, 64 logical records/cylinder, 2 KiB blocks. Cylinder 1 contains a zero-padded 26-sector loader rather than the CP/M 2.2 payload. The diagnostic CPM3.SYS is not a real operating system: it verifies directory lookup, reads two descending load records to E080/E000, checks a marker, prints CPMLDR LOAD OK, and halts. For the negative case run tools/mk_cpm3_loader.py with the same arguments and --missing-system (use a different output directory); the loader should report failed to open CPM3.SYS. A real GENCPM output may be supplied with --system after runtime BIOS integration. Stage 1-C owns runtime BIOS, CCP and warm boot. The original server remains available without the CPM3_LOADER define.
+
+## Stage 1-C nonbanked runtime
+
+`make boot-2d` stages the upstream BIOS kernel for nonbanked operation, builds the FM-11 platform module and SCB, links BIOS3.SPR, runs GENCPM with the checked-in configuration and installs CPM3.SYS, CCP.COM and utilities on the 2D image. Output: build/cpm3/system/image/fm11_cpm3_2d.d88 and .raw.
+
+MEMTOP=FA leaves the FBxx mailbox and FC00-FFFF I/O region outside the generated system. The image builder checks the load header for nonbanked operation and range safety. The BIOS exposes A-D (2D), CRT and fixed-rate TTY, 128-byte logical sectors, native cache FLUSH, and reloads the 25-record CCP from A: on warm boot. No clock, bank switching, 2HD or HDD is advertised at this stage. GENCPM allocates the runtime disk buffers and allocation vectors. If AUTO DISPLAY asks unexpected questions, record the output and stop rather than accepting a banked or unsafe top-memory configuration.
+
+Initial validation: boot to A>, DIR, SHOW, DEVICE, PIP TEST.COM=DIR.COM, DIR TEST.COM, ERASE TEST.COM, Ctrl-C warm boot, reboot and verify file persistence. Use a writable copy of the D88 image. Runtime boot and generated system configuration require emulator validation.

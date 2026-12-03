@@ -33,6 +33,9 @@ def main():
     for name in ("ipl", "ioserver", "loader", "output"):
         p.add_argument("--"+name, type=Path, required=True)
     p.add_argument("--system", type=Path)
+    p.add_argument("--ccp", type=Path)
+    p.add_argument("--commands", type=Path)
+    p.add_argument("--runtime", action="store_true")
     p.add_argument("--missing-system", action="store_true")
     args = p.parse_args()
     loader = args.loader.read_bytes()
@@ -44,9 +47,26 @@ def main():
         sysfile = args.output / "CPM3.SYS"
         sysfile.write_bytes(args.system.read_bytes() if args.system else diagnostic_system())
         files.append(sysfile)
+    if args.runtime:
+        if not args.system or not args.ccp or args.missing_system:
+            p.error("runtime requires --system and --ccp")
+        system = args.system.read_bytes()
+        if len(system) < 256:
+            p.error("truncated CPM3.SYS")
+        top, pages, btop, bpages, entry = struct.unpack_from("<BBBBH", system)
+        if not pages or bpages or top > 0xfb or top <= pages or (top-pages)*256 < 0x1b00 or not (top-pages)*256 <= entry < top*256 or len(system) < 256 + pages*256:
+            p.error("unsafe or incomplete nonbanked CPM3.SYS load map")
+        ccp = args.output / "CCP.COM"
+        ccp.write_bytes(args.ccp.read_bytes())
+        if ccp.stat().st_size != 3200:
+            p.error("unexpected CCP.COM size")
+        files.append(ccp)
+        if args.commands:
+            files.extend(p for p in sorted(args.commands.iterdir()) if p.suffix.lower() in (".com", ".hlp") and p.name.lower() not in ("ccp.com","rmac.com","mac.com","link.com","gencpm.com"))
     raw = make_raw(args.ipl.read_bytes(), loader.ljust(CPM_SYSTEM_SIZE,b"\0"), args.ioserver.read_bytes(), files)
-    (args.output / "fm11_cpm3_loader_2d.raw").write_bytes(raw)
-    (args.output / "fm11_cpm3_loader_2d.d88").write_bytes(make_d88(raw,"FM11 CPM3 LDR"))
+    stem = "fm11_cpm3_2d" if args.runtime else "fm11_cpm3_loader_2d"
+    (args.output / (stem+".raw")).write_bytes(raw)
+    (args.output / (stem+".d88")).write_bytes(make_d88(raw,"FM11 CPM3" if args.runtime else "FM11 CPM3 LDR"))
     print(f"CPMLDR: {len(loader)} bytes at 0100h; image: {args.output}")
 
 if __name__ == "__main__":
