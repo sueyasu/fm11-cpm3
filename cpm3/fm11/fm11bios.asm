@@ -2,7 +2,7 @@
         cseg
         public ?init,?ldccp,?rlccp,?time
         public ?ci,?co,?cist,?cost,?cinit,@ctbl
-        public ?move,?xmove,?bank,@dtbl,?flushio
+        public ?move,?xmove,?bank,@dtbl,?fmsync
         extrn @civec,@covec,@aivec,@aovec,@lovec
         extrn @adrv,@trk,@sect,@dma,@cnt
         extrn ?pmsg,?conin
@@ -41,7 +41,7 @@ signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
 ; for the CCP after loading, preserving page zero's current drive byte.
 ?ldccp:
 ?rlccp:
-        call ?flushio
+        call ?fmsync
         ora a
         jnz ccpfail
         mvi c,32
@@ -206,7 +206,7 @@ diskio: push psw
         sta dmal
         pop psw
         jmp iocall
-?flushio:
+?fmsync:
         mvi a,4
         jmp iocall
 ?time:
