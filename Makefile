@@ -114,3 +114,5 @@ Z80ASM ?= z80asm
 banktest:
 	mkdir -p build/cpm3/tests
 	$(Z80ASM) -o build/cpm3/tests/BANKTEST.COM tests/banktest.asm
+	$(Z80ASM) -o build/cpm3/tests/MOVETEST.COM tests/movetest.asm
+	$(Z80ASM) -o build/cpm3/tests/BANKWRITE.COM tests/bankwrite.asm
