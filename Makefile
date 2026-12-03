@@ -106,3 +106,10 @@ boot-hdd:
 boot8088-hdd:
 	$(MAKE) cpm3-system cpm3-native8088 MEDIA=hdd
 	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime --media hdd --model $(HDD_MODEL) --ipl $(NATIVE8088)/ipl_hdd.bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd/cpm3.sys --ccp build/cpm3/system-hdd/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
+
+# Standalone read-only native bank/DMA diagnostic (Ubuntu: z80asm).
+Z80ASM ?= z80asm
+.PHONY: banktest
+banktest:
+	mkdir -p build/cpm3/tests
+	$(Z80ASM) -o build/cpm3/tests/BANKTEST.COM tests/banktest.asm
