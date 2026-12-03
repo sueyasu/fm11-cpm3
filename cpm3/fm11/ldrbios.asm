@@ -1,6 +1,7 @@
-; FM-11 CP/M 3 loader BIOS, 6809+Z80, 2D drive A only.
+; FM-11 CP/M 3 loader BIOS, 6809+Z80, 2D/2HD boot drive, presented to LDRBDOS as logical A.
 ; Link immediately after CPMLDR.REL at its page-aligned BIOS boundary.
         cseg
+bootdrv equ 0fbf4h
 cmd     equ 0fbf6h
 status  equ 0fbf7h
 drive   equ 0fbf8h
@@ -51,7 +52,6 @@ bankreg equ 0fd2fh
 boot:   di
         xra a
         sta bankreg
-        sta drive
         sta trackh
         sta trackl
         sta sectorh
@@ -60,6 +60,8 @@ boot:   di
         sta dmal
         xra a
         sta dmah
+        lda bootdrv
+        sta drive
         ret
 stop:   di
         hlt
@@ -111,8 +113,12 @@ seldsk: lxi h,0
         mov a,c
         ora a
         rnz
+        lda bootdrv
         sta drive
+        cpi 4
         lxi h,dph
+        rc
+        lxi h,dphhd
         ret
 sectran: mov h,b
         mov l,c
@@ -135,6 +141,16 @@ dpb:    dw 64
         db 4,15,1
         dw 151,127
         db 0c0h,0
+        dw 0,2
+        db 0,0
+dphhd:  dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpbhd,0,0,dirbcb,datbcb,0
+        db 0
+dpbhd:  dw 104
+        db 5,31,3
+        dw 242,127
+        db 80h,0
         dw 0,2
         db 0,0
 dirbcb: db 0ffh,0,0,0,0,0

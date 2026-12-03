@@ -32,13 +32,15 @@ cpm3-loader: cpm3-core
 	test -s $(LDR_BUILD)/cpmldr.com
 	$(LWASM) --6809 --format=raw --define=CPM3_LOADER=1 -I include/6809 -I m6809 --list=$(LDR_BUILD)/ioserver.lst --symbols -o $(LDR_BUILD)/ioserver.bin m6809/ioserver.asm
 	$(LWASM) --6809 --format=raw -o $(LDR_BUILD)/ipl_2d.bin m6809/ipl_2d.asm
+	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_2hd.bin m6809/ipl_2hd.asm
 cpm3-loader-2d: cpm3-loader
 	$(PYTHON) tools/mk_cpm3_loader.py --ipl $(LDR_BUILD)/ipl_2d.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(LDR_BUILD)
 
-SYS_BUILD := build/cpm3/system
+MEDIA ?= 2d
+SYS_BUILD := build/cpm3/$(if $(filter 2hd,$(MEDIA)),system-2hd,system)
 .PHONY: cpm3-bios cpm3-system boot-2d
 cpm3-bios: cpm3-loader
-	$(PYTHON) tools/prepare_cpm3_system.py
+	$(PYTHON) tools/prepare_cpm3_system.py --media $(MEDIA)
 	cd $(SYS_BUILD) && for src in bioskrnl scb fm11bios; do timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" rmac.com $$src > $$src.rel.log 2>&1 || exit $$?; cat $$src.rel.log; $(PYTHON) ../../../tools/prepare_cpm3.py --check-asm-log $$src.rel.log || exit $$?; done
 	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" link.com '+-bios3=bioskrnl,scb,fm11bios[os]' > bios3.spr.log 2>&1
 	cat $(SYS_BUILD)/bios3.spr.log
@@ -48,4 +50,10 @@ cpm3-system: cpm3-bios
 	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" gencpm.com '+-auto display'
 	test -s $(SYS_BUILD)/cpm3.sys
 boot-2d: cpm3-system
-	$(PYTHON) tools/mk_cpm3_loader.py --runtime --ipl $(LDR_BUILD)/ipl_2d.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(SYS_BUILD)/image
+	$(PYTHON) tools/mk_cpm3_loader.py --runtime --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(SYS_BUILD)/image
+
+.PHONY: boot-2hd cpm3-loader-2hd
+boot-2hd:
+	$(MAKE) boot-2d MEDIA=2hd
+cpm3-loader-2hd: cpm3-loader
+	$(PYTHON) tools/mk_cpm3_loader.py --media 2hd --ipl $(LDR_BUILD)/ipl_2hd.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(LDR_BUILD)

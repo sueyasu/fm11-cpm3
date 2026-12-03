@@ -3,7 +3,10 @@
 import argparse
 from pathlib import Path
 import struct
-from mk2d_d88 import make_raw, make_d88, CPM_SYSTEM_SIZE
+import mk2d_d88
+import mk2hd_d88
+
+CPM_SYSTEM_SIZE = mk2d_d88.CPM_SYSTEM_SIZE
 
 def diagnostic_system():
     # CPMLDR reads header, display record, then pages in descending
@@ -32,6 +35,7 @@ def main():
     p = argparse.ArgumentParser()
     for name in ("ipl", "ioserver", "loader", "output"):
         p.add_argument("--"+name, type=Path, required=True)
+    p.add_argument("--media", choices=("2d", "2hd"), default="2d")
     p.add_argument("--system", type=Path)
     p.add_argument("--ccp", type=Path)
     p.add_argument("--commands", type=Path)
@@ -63,10 +67,12 @@ def main():
         files.append(ccp)
         if args.commands:
             files.extend(p for p in sorted(args.commands.iterdir()) if p.suffix.lower() in (".com", ".hlp") and p.name.lower() not in ("ccp.com","rmac.com","mac.com","link.com","gencpm.com"))
-    raw = make_raw(args.ipl.read_bytes(), loader.ljust(CPM_SYSTEM_SIZE,b"\0"), args.ioserver.read_bytes(), files)
-    stem = "fm11_cpm3_2d" if args.runtime else "fm11_cpm3_loader_2d"
+    media = mk2d_d88 if args.media == "2d" else mk2hd_d88
+    raw = media.make_raw(args.ipl.read_bytes(), loader.ljust(CPM_SYSTEM_SIZE,b"\0"), args.ioserver.read_bytes(), files)
+    stem = ("fm11_cpm3_" if args.runtime else "fm11_cpm3_loader_") + args.media
     (args.output / (stem+".raw")).write_bytes(raw)
-    (args.output / (stem+".d88")).write_bytes(make_d88(raw,"FM11 CPM3" if args.runtime else "FM11 CPM3 LDR"))
+    label = ("FM11 CPM3 " if args.runtime else "FM11 LDR ") + args.media.upper()
+    (args.output / (stem+".d88")).write_bytes(media.make_d88(raw,label))
     print(f"CPMLDR: {len(loader)} bytes at 0100h; image: {args.output}")
 
 if __name__ == "__main__":

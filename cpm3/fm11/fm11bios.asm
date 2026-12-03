@@ -7,6 +7,7 @@
         extrn @adrv,@trk,@sect,@dma,@cnt
         extrn ?pmsg,?conin
 
+bootdrv equ 0fbf4h
 cmd     equ 0fbf6h
 status  equ 0fbf7h
 drive   equ 0fbf8h
@@ -23,6 +24,7 @@ bankreg equ 0fd2fh
 ?init:  xra a
         sta bankreg
         sta 3
+        lda bootdrv
         sta 4
         lxi h,8000h
         shld @civec
@@ -40,6 +42,10 @@ signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
 ; use user zero while reading the system CCP. Restore the previous user/drive
 ; for the CCP after loading, preserving page zero's current drive byte.
 ?ldccp:
+        lda bootdrv
+        mov e,a
+        mvi c,14
+        call 5
 ?rlccp:
         call ?fmsync
         ora a
@@ -57,6 +63,9 @@ signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
         mvi c,44
         mvi e,1
         call 5
+        lda bootdrv
+        inr a
+        sta ccpfcb
         lxi h,ccpfcb+12
         mvi b,24
         xra a
@@ -222,7 +231,7 @@ diskio: push psw
 ; FFFFh explicitly disables hashing. Zero is a valid hash address,
 ; not a sentinel, and would allow the BDOS to overwrite page zero.
 ; XDPH prefix is write/read/login/init, relative drive, type.
-@dtbl:  dw dpha,dphb,dphc,dphd,0,0,0,0
+@dtbl:  dw dpha,dphb,dphc,dphd,dphe,dphf,dphg,dphh
         dw 0,0,0,0,0,0,0,0
         dw diskwrite,diskread,disklogin,diskinit
         db 0,0
@@ -248,6 +257,36 @@ dphd:   dw 0
         db 0,0,0,0,0,0,0,0,0,0
         dw dpb,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
         db 0
+        dw diskwrite,diskread,disklogin,diskinit
+        db 4,0
+dphe:   dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpbhd,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
+        db 0
+        dw diskwrite,diskread,disklogin,diskinit
+        db 5,0
+dphf:   dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpbhd,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
+        db 0
+        dw diskwrite,diskread,disklogin,diskinit
+        db 6,0
+dphg:   dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpbhd,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
+        db 0
+        dw diskwrite,diskread,disklogin,diskinit
+        db 7,0
+dphh:   dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpbhd,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
+        db 0
+dpbhd:  dw 104
+        db 5,31,3
+        dw 242,127
+        db 80h,0
+        dw 32,2
+        db 0,0
 dpb:    dw 64
         db 4,15,1
         dw 151,127

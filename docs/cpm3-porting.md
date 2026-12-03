@@ -39,3 +39,9 @@ Run `make cpm3-loader-2d`. This links the rebuilt CPMLDR with the FM-11 loader B
 MEMTOP=FA leaves the FBxx mailbox and FC00-FFFF I/O region outside the generated system. The image builder checks the load header for nonbanked operation and range safety. The BIOS exposes A-D (2D), CRT and fixed-rate TTY, 128-byte logical sectors, native cache FLUSH, and reloads the 25-record CCP from A: on warm boot. No clock, bank switching, 2HD or HDD is advertised at this stage. GENCPM allocates the runtime disk buffers and allocation vectors. If AUTO DISPLAY asks unexpected questions, record the output and stop rather than accepting a banked or unsafe top-memory configuration.
 
 Initial validation: boot to A>, DIR, SHOW, DEVICE, PIP TEST.COM=DIR.COM, DIR TEST.COM, ERASE TEST.COM, Ctrl-C warm boot, reboot and verify file persistence. Use a writable copy of the D88 image. Runtime boot and generated system configuration require emulator validation.
+
+## Stage 2-A: 6809+Z80 2HD
+
+Both runtime configurations expose A-D as 2D and E-H as 2HD, using the existing 128-byte mailbox sector interface. The 2HD DPB has SPT=104, BSH=5, BLM=31, EXM=3, DSM=242, DRM=127, AL0=80h, OFF=2, PSH=PSM=0. The existing 2HD IPL and server load the same CPMLDR payload from T1/H0; the loader maps its logical A to the native BOOTDRV and selects the corresponding DPB. Runtime CCP is reloaded from that boot drive, including on WBOOT after changing the current drive. GENCPM sets the CCP initial drive to A or E, respectively.
+
+Run make boot-2d and make boot-2hd sequentially. The 2HD output is build/cpm3/system-2hd/image/fm11_cpm3_2hd.d88 and .raw. The 2D output path is unchanged. Diagnostic-only make cpm3-loader-2hd is available. Do not boot with another bootable disk taking precedence. Test 2HD-only cold boot to E>, DIR, PIP, warm boot and persistence, then attach both media and test cross-drive copies. The mixed-density raw format has no padding. Original CPMLDR signon remains unchanged.

@@ -3,10 +3,14 @@
 from pathlib import Path
 import shutil
 import re
+import argparse
 from prepare_cpm3 import ROOT, BASE, BUILD, cpm_text
 
 def main():
-    dst = BUILD / "system"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--media", choices=("2d", "2hd"), default="2d")
+    args = parser.parse_args()
+    dst = BUILD / ("system" if args.media == "2d" else "system-2hd")
     dst.mkdir(parents=True, exist_ok=True)
     src = (BASE / "upstream" / "bioskrnl.asm").read_text()
     replacements = [
@@ -23,6 +27,10 @@ def main():
     (dst / "bioskrnl.asm").write_bytes(cpm_text(src.encode("ascii")))
     for name, origin in (("scb.asm", BASE/"upstream"), ("fm11bios.asm", BASE/"fm11"), ("gencpm.dat", BASE/"fm11")):
         (dst/name).write_bytes(cpm_text((origin/name).read_bytes()))
+    if args.media == "2hd":
+        config = (BASE / "fm11" / "gencpm.dat").read_text()
+        config = config.replace("BOOTDRV = A", "BOOTDRV = E")
+        (dst / "gencpm.dat").write_bytes(cpm_text(config.encode("ascii")))
     for name in ("rmac.com", "link.com", "gencpm.com"):
         shutil.copyfile(BASE/"dist"/name, dst/name)
     for name in ("bdos3.spr", "ccp.com"):
