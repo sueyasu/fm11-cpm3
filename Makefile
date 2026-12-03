@@ -52,11 +52,12 @@ cpm3-loader: cpm3-core
 	$(LWASM) --6809 --format=raw --define=CPM3_LOADER=1 -I include/6809 -I m6809 --list=$(LDR_BUILD)/ioserver.lst --symbols -o $(LDR_BUILD)/ioserver.bin m6809/ioserver.asm
 	$(LWASM) --6809 --format=raw -o $(LDR_BUILD)/ipl_2d.bin m6809/ipl_2d.asm
 	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_2hd.bin m6809/ipl_2hd.asm
+	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_hdd.bin m6809/ipl_hdd.asm
 cpm3-loader-2d: cpm3-loader
 	$(PYTHON) tools/mk_cpm3_loader.py --ipl $(LDR_BUILD)/ipl_2d.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(IMAGE_BUILD)
 
 MEDIA ?= 2d
-SYS_BUILD := build/cpm3/$(if $(filter 2hd,$(MEDIA)),system-2hd,system)
+SYS_BUILD := build/cpm3/$(if $(filter 2d,$(MEDIA)),system,system-$(MEDIA))
 .PHONY: cpm3-bios cpm3-system boot-2d
 cpm3-bios: cpm3-loader
 	$(PYTHON) tools/prepare_cpm3_system.py --media $(MEDIA)
@@ -87,6 +88,7 @@ cpm3-native8088:
 	$(NASM) $(NASM_FLAGS) -DCPM3_LOADER=1 -f bin -l $(NATIVE8088)/ioserver.lst -o $(NATIVE8088)/ioserver.bin i8086/ioserver.asm
 	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_2d.bin i8086/ipl_2d.asm
 	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_2hd.bin i8086/ipl_2hd.asm
+	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_hdd.bin i8086/ipl_hdd.asm
 boot8088-2d: cpm3-system cpm3-native8088
 	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
 boot8088-2hd:
@@ -95,3 +97,12 @@ cpm3-loader8088-2d: cpm3-loader cpm3-native8088
 	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(IMAGE_BUILD)
 cpm3-loader8088-2hd:
 	$(MAKE) cpm3-loader8088-2d MEDIA=2hd
+
+HDD_MODEL ?= m2233b
+.PHONY: boot-hdd boot8088-hdd
+boot-hdd:
+	$(MAKE) cpm3-system MEDIA=hdd
+	$(PYTHON) tools/mk_cpm3_loader.py --runtime --media hdd --model $(HDD_MODEL) --ipl $(LDR_BUILD)/ipl_hdd.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd/cpm3.sys --ccp build/cpm3/system-hdd/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
+boot8088-hdd:
+	$(MAKE) cpm3-system cpm3-native8088 MEDIA=hdd
+	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime --media hdd --model $(HDD_MODEL) --ipl $(NATIVE8088)/ipl_hdd.bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd/cpm3.sys --ccp build/cpm3/system-hdd/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)

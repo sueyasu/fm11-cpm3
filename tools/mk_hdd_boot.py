@@ -20,7 +20,7 @@ RECORDS_PER_ENTRY = ALLOCATIONS_PER_ENTRY * BLOCK // RECORD
 ERASED = 0xE5
 
 
-def build_image(model: str, ipl: bytes, server: bytes, system: bytes, files=(), cpu='8088') -> bytes:
+def build_image(model: str, ipl: bytes, server: bytes, system: bytes, files=(), cpu='8088', cpm3=False) -> bytes:
     cylinders, heads = MODELS[model]
     size = cylinders * heads * SPT * SECTOR
     reserved = heads * SPT * SECTOR
@@ -35,7 +35,7 @@ def build_image(model: str, ipl: bytes, server: bytes, system: bytes, files=(), 
         raise ValueError("unknown CPU backend")
     if len(ipl) != 512 or len(server) != SERVER_SIZE or len(system) != SYSTEM_SIZE:
         raise ValueError("IPL must be 512, server 0x1800, system 0x1a00 bytes")
-    if (cpu == '8088' and (ipl[0] != 0xFA or server[0] != 0xFA)) or system[0] != 0xc3 or system[0x1600] != 0xc3:
+    if (cpu == '8088' and (ipl[0] != 0xFA or server[0] != 0xFA)) or (system[0] != 0x31 if cpm3 else (system[0] != 0xc3 or system[0x1600] != 0xc3)):
         raise ValueError("invalid HDD IPL, native server or CP/M signature")
     if reserved < 512 + RESIDENT_SIZE:
         raise ValueError("HDD reserved cylinder too small")

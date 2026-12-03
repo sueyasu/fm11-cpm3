@@ -271,7 +271,11 @@ reload_hdd_system:
     mov byte [cur_disk],HDD_BOOT_DRIVE
     mov word [cur_track],0
     mov word [cur_sector],HDD_SYSTEM_LBA*2
+%ifdef CPM3_LOADER
+    mov di,0x0100
+%else
     mov di,0xdc00
+%endif
 .next:
     call hdd_read
     jc .bad

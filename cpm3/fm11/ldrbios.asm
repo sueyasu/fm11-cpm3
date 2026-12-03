@@ -1,4 +1,4 @@
-; FM-11 CP/M 3 loader BIOS, 6809/8088+Z80, 2D/2HD boot drive, presented to LDRBDOS as logical A.
+; FM-11 CP/M 3 loader BIOS, 6809/8088+Z80, 2D/2HD/HDD boot drive, presented to LDRBDOS as logical A.
 ; Link immediately after CPMLDR.REL at its page-aligned BIOS boundary.
         cseg
 bootdrv equ 0fbf4h
@@ -127,7 +127,53 @@ seldsk: lxi h,0
         cpi 4
         lxi h,dph
         rc
+        cpi 8
         lxi h,dphhd
+        rc
+        call hddgeo
+        lxi h,0
+        rnz
+        lxi h,dphhdd
+        ret
+hddgeo:
+        mvi a,6
+        call iocall
+        ora a
+        rnz
+        lda trackh
+        mov h,a
+        lda trackl
+        mov l,a
+        ; Maximum DSM is 4102 (M2243B); all supported models use words.
+        mov a,h
+        ora a
+        jz geobad
+        cpi 10h
+        jc geook
+        jnz geobad
+        mov a,l
+        cpi 7
+        jnc geobad
+geook:
+        lda trackh
+        mov h,a
+        lda trackl
+        mov l,a
+        shld dpbhdd+5
+        lda sectorh
+        ora a
+        jnz geobad
+        lda sectorl
+        ora a
+        jz geobad
+        cpi 12
+        jnc geobad
+        mov l,a
+        mvi h,0
+        shld dpbhdd+13
+        xra a
+        ret
+geobad: mvi a,1
         ret
 sectran: mov h,b
         mov l,c
@@ -161,6 +207,16 @@ dpbhd:  dw 104
         dw 242,127
         db 80h,0
         dw 0,2
+        db 0,0
+dphhdd: dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpbhdd,0,0,dirbcb,datbcb,0
+        db 0
+dpbhdd: dw 64
+        db 7,127,7
+        dw 4102,511
+        db 80h,0
+        dw 0,4
         db 0,0
 dirbcb: db 0ffh,0,0,0,0,0
         dw 0,0,dirbuf,0

@@ -6,6 +6,8 @@ import struct
 import tempfile
 import mk2d_d88
 import mk2hd_d88
+import mk_hdd_boot
+from mk_hdd_data import MODELS
 
 CPM_SYSTEM_SIZE = mk2d_d88.CPM_SYSTEM_SIZE
 
@@ -37,7 +39,8 @@ def main():
     for name in ("ipl", "ioserver", "loader", "output"):
         p.add_argument("--"+name, type=Path, required=True)
     p.add_argument("--cpu", choices=("6809", "8088"), default="6809")
-    p.add_argument("--media", choices=("2d", "2hd"), default="2d")
+    p.add_argument("--media", choices=("2d", "2hd", "hdd"), default="2d")
+    p.add_argument("--model", choices=MODELS, default="m2233b")
     p.add_argument("--system", type=Path)
     p.add_argument("--ccp", type=Path)
     p.add_argument("--commands", type=Path)
@@ -74,6 +77,18 @@ def build_image(args, p, loader, staging):
         files.append(ccp)
         if args.commands:
             files.extend(p for p in sorted(args.commands.iterdir()) if p.suffix.lower() in (".com", ".hlp") and p.name.lower() not in ("ccp.com","rmac.com","mac.com","link.com","gencpm.com"))
+    if args.media == "hdd":
+        stem = "fm11_cpm3_" + ("" if args.runtime else "loader_")
+        if args.cpu == "8088":
+            stem += "8088_"
+        path = args.output / (stem + args.model + ".hdd")
+        raw = mk_hdd_boot.build_image(
+            args.model, args.ipl.read_bytes(), args.ioserver.read_bytes(),
+            loader.ljust(CPM_SYSTEM_SIZE, b"\0"), files, cpu=args.cpu, cpm3=True)
+        with path.open("xb") as f:
+            f.write(raw)
+        print(f"{path}: {len(raw)} bytes; boot drive I:")
+        return
     media = mk2d_d88 if args.media == "2d" else mk2hd_d88
     raw = media.make_raw(args.ipl.read_bytes(), loader.ljust(CPM_SYSTEM_SIZE,b"\0"), args.ioserver.read_bytes(), files)
     stem = ("fm11_cpm3_" if args.runtime else "fm11_cpm3_loader_") + args.media

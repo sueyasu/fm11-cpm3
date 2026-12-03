@@ -55,3 +55,9 @@ Run `make boot8088-2d` and `make boot8088-2hd` sequentially (NASM required). Ima
 ### Image output directories
 
 All boot and diagnostic image targets write only their final RAW and D88 files to `build/images/`, or `build/compat/images/` when MULTI_SECTOR=0 CONSOLE_IRQ=0. Intermediate CPMLDR, BIOS and GENCPM products remain under build/cpm3/. The flags affect the 8088 native code; the 6809 server still uses its existing implementation. Mixed flag combinations use their own multi*-irq* directories. Existing image filenames are unchanged. Old output directories from previous revisions are not migrated automatically.
+
+## Stage 2-C: HDD
+
+Both native processors use the existing HDD IPL and LBA26 CPMLDR payload. I: uses 16 KiB blocks, 512 directory entries, 64 records per side-track and a reserved cylinder. The loader and runtime query native geometry (mailbox 06h); GENCPM reserves allocation-vector capacity for the largest supported model (DSM=4102), then runtime adjusts DSM and OFF before login. A missing HDD is omitted from the runtime drive table at cold boot. HDD attachment/model changes require a cold restart.
+
+Run make boot-hdd or make boot8088-hdd, optionally HDD_MODEL=m2243b (default m2233b). Final images are build/images/fm11_cpm3_m2233b.hdd and fm11_cpm3_8088_m2233b.hdd. Existing HDD images are never overwritten; move them aside before regenerating. Boot with the corresponding CPU and HDD model. Expect I>, test DIR, SHOW, PIP, Ctrl-C and persistence; also boot from floppy with an attached HDD and copy files across drives. Use disposable images for capacity tests. FORMAT remains Stage 4.

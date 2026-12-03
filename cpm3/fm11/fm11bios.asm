@@ -194,6 +194,53 @@ zero:   xra a
 ; Nonbanked 128-byte logical sector I/O. Native cache supplies the
 ; physical 256-byte deblocking. The nonbanked BDOS splits multi-record
 ; calls into individual logical records.
+hddinit:
+        call hddgeo
+        rz
+        ; No HDD at cold boot: remove I: from the live drive table.
+        lxi h,0
+        shld @dtbl+16
+        ret
+hddgeo:
+        mvi a,6
+        call iocall
+        ora a
+        rnz
+        lda trackh
+        mov h,a
+        lda trackl
+        mov l,a
+        ; Maximum DSM is 4102 (M2243B); all supported models use words.
+        mov a,h
+        ora a
+        jz geobad
+        cpi 10h
+        jc geook
+        jnz geobad
+        mov a,l
+        cpi 7
+        jnc geobad
+geook:
+        lda trackh
+        mov h,a
+        lda trackl
+        mov l,a
+        shld dpbhdd+5
+        lda sectorh
+        ora a
+        jnz geobad
+        lda sectorl
+        ora a
+        jz geobad
+        cpi 12
+        jnc geobad
+        mov l,a
+        mvi h,0
+        shld dpbhdd+13
+        xra a
+        ret
+geobad: mvi a,1
+        ret
 diskinit:
 disklogin:
         xra a
@@ -242,7 +289,7 @@ diskio: push psw
 ; not a sentinel, and would allow the BDOS to overwrite page zero.
 ; XDPH prefix is write/read/login/init, relative drive, type.
 @dtbl:  dw dpha,dphb,dphc,dphd,dphe,dphf,dphg,dphh
-        dw 0,0,0,0,0,0,0,0
+        dw dphi,0,0,0,0,0,0,0
         dw diskwrite,diskread,disklogin,diskinit
         db 0,0
 dpha:   dw 0
@@ -291,6 +338,18 @@ dphh:   dw 0
         db 0,0,0,0,0,0,0,0,0,0
         dw dpbhd,0fffeh,0fffeh,0fffeh,0fffeh,0ffffh
         db 0
+        dw diskwrite,diskread,disklogin,hddinit
+        db 8,0
+dphi:   dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpbhdd,0,0fffeh,0fffeh,0fffeh,0ffffh
+        db 0
+dpbhdd: dw 64
+        db 7,127,7
+        dw 4102,511
+        db 80h,0
+        dw 0,4
+        db 0,0
 dpbhd:  dw 104
         db 5,31,3
         dw 242,127

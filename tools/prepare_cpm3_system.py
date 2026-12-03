@@ -8,9 +8,9 @@ from prepare_cpm3 import ROOT, BASE, BUILD, cpm_text
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--media", choices=("2d", "2hd"), default="2d")
+    parser.add_argument("--media", choices=("2d", "2hd", "hdd"), default="2d")
     args = parser.parse_args()
-    dst = BUILD / ("system" if args.media == "2d" else "system-2hd")
+    dst = BUILD / ("system" if args.media == "2d" else "system-" + args.media)
     dst.mkdir(parents=True, exist_ok=True)
     src = (BASE / "upstream" / "bioskrnl.asm").read_text()
     replacements = [
@@ -27,9 +27,9 @@ def main():
     (dst / "bioskrnl.asm").write_bytes(cpm_text(src.encode("ascii")))
     for name, origin in (("scb.asm", BASE/"upstream"), ("fm11bios.asm", BASE/"fm11"), ("gencpm.dat", BASE/"fm11")):
         (dst/name).write_bytes(cpm_text((origin/name).read_bytes()))
-    if args.media == "2hd":
+    if args.media != "2d":
         config = (BASE / "fm11" / "gencpm.dat").read_text()
-        config = config.replace("BOOTDRV = A", "BOOTDRV = E")
+        config = config.replace("BOOTDRV = A", "BOOTDRV = " + {"2hd": "E", "hdd": "I"}[args.media])
         (dst / "gencpm.dat").write_bytes(cpm_text(config.encode("ascii")))
     for name in ("rmac.com", "link.com", "gencpm.com"):
         shutil.copyfile(BASE/"dist"/name, dst/name)
