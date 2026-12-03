@@ -35,6 +35,7 @@ def main():
     p = argparse.ArgumentParser()
     for name in ("ipl", "ioserver", "loader", "output"):
         p.add_argument("--"+name, type=Path, required=True)
+    p.add_argument("--cpu", choices=("6809", "8088"), default="6809")
     p.add_argument("--media", choices=("2d", "2hd"), default="2d")
     p.add_argument("--system", type=Path)
     p.add_argument("--ccp", type=Path)
@@ -70,6 +71,8 @@ def main():
     media = mk2d_d88 if args.media == "2d" else mk2hd_d88
     raw = media.make_raw(args.ipl.read_bytes(), loader.ljust(CPM_SYSTEM_SIZE,b"\0"), args.ioserver.read_bytes(), files)
     stem = ("fm11_cpm3_" if args.runtime else "fm11_cpm3_loader_") + args.media
+    if args.cpu == "8088":
+        stem = stem.replace("cpm3_", "cpm3_8088_", 1)
     (args.output / (stem+".raw")).write_bytes(raw)
     label = ("FM11 CPM3 " if args.runtime else "FM11 LDR ") + args.media.upper()
     (args.output / (stem+".d88")).write_bytes(media.make_d88(raw,label))

@@ -21,8 +21,15 @@ dmal    equ 0fbffh
 cpuctl  equ 0fd05h
 bankreg equ 0fd2fh
 
-?init:  xra a
+?init:  mvi a,0bh
+        call iocall
+        ora a
+        jnz initbad
+        lda data
+        cpi 2
+        jnc initbad
         sta bankreg
+        xra a
         sta 3
         lda bootdrv
         sta 4
@@ -35,6 +42,9 @@ bankreg equ 0fd2fh
         shld @lovec
         lxi h,signon
         jmp ?pmsg
+initbad: di
+        hlt
+        jmp initbad
 signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
 
 ; Reload the CCP from the boot drive on both cold and warm boot.

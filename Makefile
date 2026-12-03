@@ -57,3 +57,25 @@ boot-2hd:
 	$(MAKE) boot-2d MEDIA=2hd
 cpm3-loader-2hd: cpm3-loader
 	$(PYTHON) tools/mk_cpm3_loader.py --media 2hd --ipl $(LDR_BUILD)/ipl_2hd.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(LDR_BUILD)
+
+# The Z80 system is identical for both native processors. Only the
+# reserved-track IPL and native server differ.
+NASM ?= nasm
+MULTI_SECTOR ?= 1
+CONSOLE_IRQ ?= $(MULTI_SECTOR)
+NATIVE8088 := build/cpm3/i8086/multi$(MULTI_SECTOR)-irq$(CONSOLE_IRQ)
+NASM_FLAGS := -DMULTI_SECTOR=$(MULTI_SECTOR) -DCONSOLE_IRQ=$(CONSOLE_IRQ)
+.PHONY: cpm3-native8088 boot8088-2d boot8088-2hd cpm3-loader8088-2d cpm3-loader8088-2hd
+cpm3-native8088:
+	mkdir -p $(NATIVE8088)
+	$(NASM) $(NASM_FLAGS) -DCPM3_LOADER=1 -f bin -l $(NATIVE8088)/ioserver.lst -o $(NATIVE8088)/ioserver.bin i8086/ioserver.asm
+	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_2d.bin i8086/ipl_2d.asm
+	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_2hd.bin i8086/ipl_2hd.asm
+boot8088-2d: cpm3-system cpm3-native8088
+	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(NATIVE8088)/image
+boot8088-2hd:
+	$(MAKE) boot8088-2d MEDIA=2hd
+cpm3-loader8088-2d: cpm3-loader cpm3-native8088
+	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(NATIVE8088)/image
+cpm3-loader8088-2hd:
+	$(MAKE) cpm3-loader8088-2d MEDIA=2hd

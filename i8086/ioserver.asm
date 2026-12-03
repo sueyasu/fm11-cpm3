@@ -35,10 +35,12 @@ server_cold_init:
     mov cx,26
     call reload_system
     jc .done
+%ifndef CPM3_LOADER
     xor ax,ax
     mov di,0xf970
     mov cx,0x278
     rep stosb
+%endif
     mov byte [es:MBOX_CMD],0
     mov byte [es:MBOX_STATUS],0
 %if CONSOLE_IRQ
@@ -70,12 +72,16 @@ server_dispatch:
 .not_write:
     cmp al,3
     jne .not_boot
+%ifdef CPM3_LOADER
+    jmp failure              ; CP/M 3 reloads CCP through BDOS
+%else
     call cache_reset
     jc failure
     mov byte [ansi_state],0
     mov cx,22
     call reload_system
     jmp finish
+%endif
 .not_boot:
     cmp al,MBCMD_CACHE_SYNC
     jne .not_cache_sync
@@ -194,7 +200,11 @@ reload_system:
     jne .floppy
     jmp reload_hdd_system
 .floppy:
+%ifdef CPM3_LOADER
+    mov word [fdc_run_addr],0x0100
+%else
     mov word [fdc_run_addr],0xdc00
+%endif
     mov byte [fdc_run_bank],CPM_SEG/0x1000
     cmp byte [boot_drive],4
     jae .last
@@ -205,7 +215,11 @@ reload_system:
     pop cx
     jc .bad
     sub cx,16
+%ifdef CPM3_LOADER
+    mov word [fdc_run_addr],0x1100
+%else
     mov word [fdc_run_addr],0xec00
+%endif
     mov dh,1
     jmp short .issue
 .last:

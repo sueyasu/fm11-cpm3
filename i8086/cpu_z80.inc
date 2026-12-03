@@ -19,7 +19,11 @@ start:
 .loaded:
     ; Z80 starts at logical 0000h in the fixed low window (bank 1).
     mov byte [es:0],0xc3
+%ifdef CPM3_LOADER
+    mov word [es:1],0x0100
+%else
     mov word [es:1],0xf200
+%endif
     mov word [es:3],0
 
 ; The OUT suspends the 8088 until the Z80 posts a request and yields.

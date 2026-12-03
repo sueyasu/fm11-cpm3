@@ -1,4 +1,4 @@
-; FM-11 CP/M 3 loader BIOS, 6809+Z80, 2D/2HD boot drive, presented to LDRBDOS as logical A.
+; FM-11 CP/M 3 loader BIOS, 6809/8088+Z80, 2D/2HD boot drive, presented to LDRBDOS as logical A.
 ; Link immediately after CPMLDR.REL at its page-aligned BIOS boundary.
         cseg
 bootdrv equ 0fbf4h
@@ -50,8 +50,17 @@ bankreg equ 0fd2fh
         jmp noop
 
 boot:   di
-        xra a
+        ; Native CPU query is safe before selecting the middle window:
+        ; CPMLDR, BIOS and initial stack all reside below 4000h.
+        mvi a,0bh
+        call iocall
+        ora a
+        jnz stop
+        lda data
+        cpi 2
+        jnc stop
         sta bankreg
+        xra a
         sta trackh
         sta trackl
         sta sectorh
