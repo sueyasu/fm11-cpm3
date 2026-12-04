@@ -80,11 +80,8 @@ cpm3-bios: cpm3-loader
 	test -s $(SYS_BUILD)/$(BIOS_NAME).spr
 cpm3-system: cpm3-bios
 	rm -f $(SYS_BUILD)/cpm3.sys
-	@cd $(SYS_BUILD) && { timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" gencpm.com '+-auto display' 2>&1; echo $? > gencpm.status; } | tee $(SYS_BUILD)/gencpm.log
-	@test "$(cat $(SYS_BUILD)/gencpm.status)" = 0 || { rm -f $(SYS_BUILD)/cpm3.sys; exit 1; }
-	@if grep -aiE 'ERROR[[:space:]]*:' $(SYS_BUILD)/gencpm.log; then rm -f $(SYS_BUILD)/cpm3.sys; exit 1; fi
+	$(PYTHON) tools/run_gencpm.py --directory $(SYS_BUILD) --zxcc "$(ZXCC)" --timeout "$(CPM_TIMEOUT)" $(BANKED_FLAG)
 	test -s $(SYS_BUILD)/cpm3.sys
-	$(PYTHON) -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); from mk_cpm3_loader import validate_system; validate_system(Path("$(SYS_BUILD)/cpm3.sys").read_bytes(), $(BANKED)==1)'
 boot-2d: cpm3-system
 	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
 
