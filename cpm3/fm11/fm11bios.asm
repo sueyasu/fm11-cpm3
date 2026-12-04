@@ -1,4 +1,4 @@
-; FM-11 nonbanked CP/M 3 platform module.
+; FM-11 CP/M 3 platform module.
         cseg
         public ?init,?ldccp,?rlccp,?time
         public ?ci,?co,?cist,?cost,?cinit,@ctbl
@@ -41,6 +41,9 @@ dynhash equ 0
         xra a
         sta @cbnk
         sta movepending
+        if dynhash
+        sta ccpcached
+        endif
         sta 3
         lda bootdrv
         sta 4
@@ -61,7 +64,8 @@ initbad: di
         jmp initbad
 signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
 
-; Reload the CCP from the boot drive on both cold and warm boot.
+; Load CCP from the boot drive on cold boot; reuse a pristine copy in
+; extra RAM on warm boot if available.
 ; Restore the DMA and multi-sector count to their standard values;
 ; use user zero while reading the system CCP. Restore the previous user/drive
 ; for the CCP after loading, preserving page zero's current drive byte.
@@ -74,6 +78,11 @@ signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
         call ?fmsync
         ora a
         jnz ccpfail
+        if dynhash
+        lda ccpcached
+        ora a
+        jnz ccprestore
+        endif
         mvi c,32
         mvi e,0ffh
         call 5
@@ -135,10 +144,48 @@ ccpread:
         mov e,a
         mvi c,14
         call 5
+        if dynhash
+        call ccpsave
+        endif
+ccpreset:
         lxi d,0080h
         mvi c,26
         call 5
         ret
+        if dynhash
+; CCP occupies 0100-0D7F, a fixed window. Bank 2 holds the pristine
+; copy at 5800-647F, immediately above the directory hash tables.
+; The code and stack are common; restore the selected execution bank.
+ccpsave:
+        lda 0fbf2h
+        cpi 3
+        rc
+        mvi a,2
+        sta bankreg
+        lxi d,0100h
+        lxi h,5800h
+        lxi b,0c80h
+        call movesame
+        lda @cbnk
+        call ?bank
+        mvi a,1
+        sta ccpcached
+        ret
+ccprestore:
+        mvi a,2
+        sta bankreg
+        lxi d,5800h
+        lxi h,0100h
+        lxi b,0c80h
+        call movesame
+        lda @cbnk
+        call ?bank
+        mvi c,44
+        mvi e,1
+        call 5
+        jmp ccpreset
+ccpcached: db 0
+        endif
 ccpfail:
         lxi h,ccperr
         call ?pmsg

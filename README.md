@@ -18,7 +18,7 @@ HDD images: `make boot-hdd` or `make boot8088-hdd`, with optional `HDD_MODEL=m22
 
 ### Memory requirement
 
-Native layout supports 128 KiB or more. Build banked images with BANKED=1 (default RAM_KIB=128); optional RAM_KIB=256 registers additional banks. CPMLDR probes physical banks at cold boot and rejects a banked CPM3.SYS requiring more RAM than detected. Rebuild older banked CPM3.SYS files to add the RAM requirement. The default banked image (RAM_KIB=128) automatically enables directory hashing for all drives if at least 256 KiB is detected. Explicit larger RAM_KIB profiles remain available for diagnostics and do not use dynamic hash allocation. Additional RAM beyond the hash tables is currently unused. Nonbanked and banked images use separate output directories.
+Native layout supports 128 KiB through 1 MiB. Build banked images with `BANKED=1`; no RAM capacity option is needed. CPMLDR probes physical banks at cold boot and validates the minimum RAM requirement. The universal banked image automatically enables directory hashing and caches a pristine CCP in bank 2 when extra RAM is present. With 128 KiB, CCP is reloaded from disk as before. Reset to reload an updated CCP.COM. Nonbanked and banked images use separate output directories.
 
 ## RAW / D88 conversion
 

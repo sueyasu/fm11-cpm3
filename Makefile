@@ -21,6 +21,9 @@ NATIVE8088 := build/cpm3/multi$(MULTI_SECTOR)-irq$(CONSOLE_IRQ)/i8086
 endif
 BANKED ?= 0
 RAM_KIB ?= 128
+ifneq ($(RAM_KIB),128)
+$(error Banked images now support 128 KiB through 1 MiB at runtime; omit RAM_KIB)
+endif
 ifneq ($(filter $(BANKED),0 1),$(BANKED))
 $(error BANKED must be 0 or 1)
 endif
@@ -73,7 +76,7 @@ SYS_BUILD := build/cpm3/$(if $(filter 2d,$(MEDIA)),system,system-$(MEDIA))$(if $
 BIOS_NAME := $(if $(filter 1,$(BANKED)),bnkbios3,bios3)
 .PHONY: cpm3-bios cpm3-system boot-2d
 cpm3-bios: cpm3-loader
-	$(PYTHON) tools/prepare_cpm3_system.py --media $(MEDIA) $(BANKED_FLAG) --ram-kib $(RAM_KIB)
+	$(PYTHON) tools/prepare_cpm3_system.py --media $(MEDIA) $(BANKED_FLAG)
 	cd $(SYS_BUILD) && for src in bioskrnl scb fm11bios; do timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" rmac.com $$src > $$src.rel.log 2>&1 || exit $$?; cat $$src.rel.log; $(PYTHON) ../../../tools/prepare_cpm3.py --check-asm-log $$src.rel.log || exit $$?; done
 	rm -f $(SYS_BUILD)/$(BIOS_NAME).spr
 	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" link.com '+-$(BIOS_NAME)=bioskrnl,scb,fm11bios[os]' > $(BIOS_NAME).spr.log 2>&1
@@ -81,7 +84,7 @@ cpm3-bios: cpm3-loader
 	test -s $(SYS_BUILD)/$(BIOS_NAME).spr
 cpm3-system: cpm3-bios
 	rm -f $(SYS_BUILD)/cpm3.sys
-	$(PYTHON) tools/run_gencpm.py --directory $(SYS_BUILD) --zxcc "$(ZXCC)" --timeout "$(CPM_TIMEOUT)" $(BANKED_FLAG) --ram-kib $(RAM_KIB)
+	$(PYTHON) tools/run_gencpm.py --directory $(SYS_BUILD) --zxcc "$(ZXCC)" --timeout "$(CPM_TIMEOUT)" $(BANKED_FLAG)
 	test -s $(SYS_BUILD)/cpm3.sys
 boot-2d: cpm3-system
 	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
