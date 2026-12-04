@@ -18,7 +18,7 @@ HDD images: `make boot-hdd` or `make boot8088-hdd`, with optional `HDD_MODEL=m22
 
 ### Memory requirement
 
-Current builds require at least 256 KiB of physical RAM for the native I/O server and disk cache. CP/M 3 remains nonbanked until banked BIOS integration is complete. Do not boot these images with a 128 KiB configuration.
+Native layout supports 128 KiB or more. Build banked images with BANKED=1 (default RAM_KIB=128); optional RAM_KIB=256 registers additional banks. Do not boot an image generated for more RAM than installed; automatic capacity validation is not implemented yet. Nonbanked and banked images use separate output directories.
 
 ## RAW / D88 conversion
 

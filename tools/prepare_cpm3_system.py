@@ -10,6 +10,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--media", choices=("2d", "2hd", "hdd"), default="2d")
     parser.add_argument("--banked", action="store_true")
+    parser.add_argument("--ram-kib", type=int, default=128, choices=range(128, 1025, 128))
     parser.add_argument("--loader", type=Path)
     args = parser.parse_args()
     if args.loader is not None:
@@ -48,10 +49,13 @@ def main():
         # Bank 0 directory buffers cannot be allocated in other banks.
         # Reserve 4000-7FFF; the observed system starts at 8B00.
         # Leave 8000-8AFF as headroom for growth and validate the load map.
-        config += "COMBAS = C0\nNUMSEGS = 3\nMEMSEG00 = 40,40,00\nMEMSEG01 = 40,80,02\nMEMSEG02 = 40,80,03\n"
+        segments = [(0x40, 0x40, 0)] + [(0x40, 0x80, bank) for bank in range(2, args.ram_kib // 64)]
+        config += f"COMBAS = C0\nNUMSEGS = {len(segments):02X}\n"
+        for i, (start, size, bank) in enumerate(segments):
+            config += f"MEMSEG{i:02d} = {start:02X},{size:02X},{bank:02X}\n"
         config = re.sub(r"^(?:ODIRDRV|ODTADRV|OVLYDIR|OVLYDTA)[A-I] = .*\n", "", config, flags=re.M)
         config = re.sub(r"^(NDIRREC|NDTAREC)([A-I]) = .*", r"\1\2 = 01", config, flags=re.M)
-        config += "".join(f"ALTBNKS{d} = Y\n" for d in "ABCDEFGHI")
+        config += "".join(f"ALTBNKS{d} = {'Y' if args.ram_kib > 128 else 'N'}\n" for d in "ABCDEFGHI")
     (dst / "gencpm.dat").write_bytes(cpm_text(config.encode("ascii")))
     for name in ("rmac.com", "link.com", "gencpm.com"):
         shutil.copyfile(BASE/"dist"/name, dst/name)

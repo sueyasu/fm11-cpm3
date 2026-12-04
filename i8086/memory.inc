@@ -1,13 +1,13 @@
-; 8088+Z80 physical memory layout, minimum 256 KiB.
+; 8088+Z80 physical memory layout, minimum 128 KiB.
 ; Z80 fixed low/high windows are in bank 1 with the 8088 main card.
 ; CBIOS selects bank 1 for its middle 32 KiB window as well.
-NATIVE_SEG equ 0x2000
+NATIVE_SEG equ 0x0200
 NATIVE_SLOT equ 0x1800
 NATIVE_STACK_TOP equ 0x2000
 NATIVE_PHYS equ NATIVE_SEG*16
 NATIVE_DMA_BANK equ NATIVE_PHYS/0x10000
 NATIVE_DMA_ADDR equ NATIVE_PHYS & 0xffff
-CACHE_SEG equ 0x2c00
+CACHE_SEG equ 0x0c00
 CPM_SEG equ 0x1000
 
 ; Whole-HDD reserved cylinder layout (256-byte physical sectors).

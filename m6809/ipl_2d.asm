@@ -5,12 +5,12 @@
 * to $0400.  The IPL stays on cylinder 0 and loads only the resident
 * 6809 I/O server:
 *
-*   disk $0200-$19FF -> physical $20000-$217FF
+*   disk $0200-$19FF -> physical $12000-$137FF
 *       resident 6809 I/O-server image (maximum $1800 bytes)
 *
 * The first 14 sectors come from T0/H0/S3-S16 and the final 10 from
 * T0/H1/S1-S10. The server is linked at logical $D000.
-* MMR13/14 map $D000-$EFFF to physical $20000-$21FFF; the upper
+* MMR13/14 map $D000-$EFFF to physical $12000-$13FFF; the upper
 * 2 KiB ($E800-$EFFF) are reserved for its downward-growing stack.
 ********************************************************************
 
@@ -44,8 +44,8 @@ DMA_COMPLETE        equ       $80
 DMA_READ_MODE       equ       DMA_DIR_READ+DMA_ENABLE
 
 STAGE1_STACK        equ       $2000
-IOSERVER_DMA_ADDR   equ       $0000      * physical $20000, bank=2
-IOSERVER_DMA_BANK   equ       $02
+IOSERVER_DMA_ADDR   equ       $2000      * physical $12000, bank=1
+IOSERVER_DMA_BANK   equ       $01
 IOSERVER_SECTORS    equ       24         * 24 x 256 = $1800
 IOSERVER_FIRSTSEC   equ       3
 
@@ -78,7 +78,7 @@ main                orcc      #$50
                     lda       #1
                     sta       >FM11_FDC_SIDE
                     sta       >FM11_FDC_SECTOR
-                    ldx       #14*256
+                    ldx       #IOSERVER_DMA_ADDR+14*256
                     ldd       #10*256
                     lbsr      read_run
                     lbcs      boot_error
@@ -110,9 +110,9 @@ init_mmr            sta       ,x+
                     cmpa      #16
                     blo       init_mmr
 
-                    lda       #$20
+                    lda       #$12
                     sta       >FM11_MMR_PAGE_D
-                    lda       #$21
+                    lda       #$13
                     sta       >FM11_MMR_PAGE_E
 
                     lda       >FM11_MMR_CTRL

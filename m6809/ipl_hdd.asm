@@ -1,5 +1,5 @@
 * FM-11 standard 6809 ROM loads HDD records 0-1 at $0400.
-* Load LBA2-25 into physical $20000, map resident, enter with A=2.
+* Load LBA2-25 into physical $12000, map resident, enter with A=2.
         include "fm11.inc"
         org     $0400
 start   orcc    #$50
@@ -13,7 +13,7 @@ start   orcc    #$50
         clr     MDC_DATA
         lbsr    WaitResult
         lbcs    fail
-        ldx     #0
+        ldx     #IOSERVER_DMA_ADDR
         lda     #2
         sta     sector
 nextsec clr     DMA2_MODE

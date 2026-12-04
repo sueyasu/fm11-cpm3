@@ -55,12 +55,8 @@ SUB_INKEY2      equ     $2D
 SUB_HALT        equ     $80
 SUB_WAIT_MAX    equ     $FFFF
 
-* FM-11 4 KiB memory mapper.  Reserve logical $D000-$EFFF as an 8 KiB
-* resident window for the I/O server: MMR13 maps physical $10000-$10FFF and
-* MMR14 maps physical $11000-$11FFF.  The current image is still smaller than
-* 4 KiB and is loaded at physical $10000, but it can grow into the second page
-* later without moving its logical base.  Logical page C remains available as
-* a temporary window onto arbitrary Z80 bank-0 pages.
+* Native window D000-EFFF maps physical 12000-13FFF (opposite bank).
+* The C000 window maps arbitrary physical RAM pages.
 MMR_BASE        equ     $FD80
 MMR_TASK        equ     $FD90
 MMR_CTRL        equ     $FD93
@@ -68,10 +64,11 @@ MMR_ENABLE      equ     $80
 MMR_PAGE_C      equ     MMR_BASE+$0C
 MMR_PAGE_D      equ     MMR_BASE+$0D
 MMR_PAGE_E      equ     MMR_BASE+$0E
-IOSERVER_PAGE_D equ     $20
-IOSERVER_PAGE_E equ     $21
-IOSERVER_DMA_BANK equ   $02
-IOSERVER_PHYS_DELTA equ  $3000  * 16-bit offset: D000 + 3000 wraps to 0000
+IOSERVER_PAGE_D equ     $12
+IOSERVER_PAGE_E equ     $13
+IOSERVER_DMA_BANK equ   $01
+IOSERVER_DMA_ADDR equ   $2000
+IOSERVER_PHYS_DELTA equ  $5000  * D000 + 5000 wraps to 2000
 Z80_WINDOW_BASE equ     $C000
 Z80_WINDOW_END  equ     $D000
 

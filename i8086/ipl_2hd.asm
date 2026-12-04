@@ -1,5 +1,5 @@
 ; FM-11 8088+Z80 IPL, adapted from fm11-cpm86 8f094f9 (MIT).
-; ROM enters 07C0:0000. Load native server at physical 20000h.
+; ROM enters 07C0:0000. Load native server at physical 02000h.
 cpu 8086
 bits 16
 org 0
