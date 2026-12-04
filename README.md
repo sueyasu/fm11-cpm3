@@ -1,48 +1,115 @@
-# CP/M Plus for Fujitsu FM-11
+# 富士通 FM-11 用 CP/M Plus
 
-Digital Research CP/M 3 (CP/M Plus) port for the Fujitsu FM-11, supporting 6809+Z80 and 8088+Z80. V20 is not supported.
+Digital Research の CP/M 3（CP/M Plus）を富士通 FM-11 に移植したものです。6809＋Z80 および 8088＋Z80 の構成に対応しています。V20 には対応していません。
 
-Both nonbanked and banked systems support 2D, 2HD and MDC HDD boot media, local and serial consoles, date/time and file timestamps. Banked systems automatically detect installed RAM and use additional banks for directory hashing, CCP caching and J: RAM disk. These features have been exercised on the FM-11 emulator; physical hardware validation remains outstanding.
+非バンク版・バンク版ともに、2D、2HD、MDC HDD からの起動、ローカルコンソールとシリアルコンソール、日時管理、ファイルのタイムスタンプに対応しています。バンク版では搭載 RAM 容量を自動検出し、追加バンクをディレクトリーハッシュ、CCP キャッシュ、RAM ディスク（J:）に活用します。FM-11 エミュレータ上で動作を確認していますが、実機での動作は未検証です。
 
-The native hardware foundation comes from [fm11-cpm80 v0.2](https://github.com/sueyasu/fm11-cpm80/tree/v0.2). The CP/M 2.2 sources and Makefile.cpm22-reference remain reference material. See [build instructions](docs/cpm3-build.md), [hardware layout](docs/hardware.md), [regression checklist](docs/regression.md), and [source integration](cpm3/README.md). FM-11-specific code is MIT-licensed; CP/M components have separate terms (LICENSE.CPM and cpm3/upstream/LICENSE.html).
+ネイティブ CPU 側のハードウェア制御部分は [fm11-cpm80 v0.2](https://github.com/sueyasu/fm11-cpm80/tree/v0.2) をベースとしています。CP/M 2.2 のソースコードと Makefile.cpm22-reference は参考資料として残しています。[ビルド手順](docs/cpm3-build.md)、[ハードウェア構成](docs/hardware.md)、[回帰テスト項目](docs/regression.md)、[CP/M 3 ソースコードの統合](cpm3/README.md) も参照してください。FM-11 固有のコードは MIT ライセンスで公開しています。CP/M の構成要素には別途ライセンス条件が適用されます（[LICENSE.CPM](LICENSE.CPM)、[CP/M ライセンス](cpm3/upstream/LICENSE.html) を参照）。
 
-## Boot images
+## 起動ディスクイメージの作成
 
-Build with `make boot-2d`, `make boot-2hd`, `make boot8088-2d`, and `make boot8088-2hd` (sequentially). All final D88 and RAW images are written to `build/images/`. For the 8088 compatibility build, append `MULTI_SECTOR=0 CONSOLE_IRQ=0`; output goes to `build/compat/images/`. Diagnostic loader images use the same output directories. Build intermediates stay under `build/cpm3/`.
+以下のコマンドを順次実行して、起動ディスクイメージを作成します。
 
-HDD images: `make boot-hdd` or `make boot8088-hdd`, with optional `HDD_MODEL=m2243b` (default m2233b). Output uses the same image directory; existing HDD files are not overwritten. HDD images use the .img extension.
+| CPU 構成 | 2D | 2HD | HDD |
+| --- | --- | --- | --- |
+| 6809＋Z80 | `make boot-2d` | `make boot-2hd` | `make boot-hdd` |
+| 8088＋Z80 | `make boot8088-2d` | `make boot8088-2hd` | `make boot8088-hdd` |
 
-### Memory requirement
+デフォルトでは非バンク版を生成します。バンク版を生成する場合は、各コマンドに `BANKED=1` を追加してください。
 
-Native layout supports 128 KiB through 1 MiB. Build banked images with `BANKED=1`; no RAM capacity option is needed. CPMLDR probes physical banks at cold boot and validates the minimum RAM requirement. The universal banked image automatically enables directory hashing and caches a pristine CCP in bank 2 when extra RAM is present. With 128 KiB, CCP is reloaded from disk as before. Reset to reload an updated CCP.COM. Nonbanked and banked images use separate output directories.
+生成された D88 形式および RAW 形式のイメージは、非バンク版では `build/images/`、バンク版では `build/images/banked/` に出力されます。
 
-## Character devices
+8088 用の互換性重視のビルドでは、`MULTI_SECTOR=0 CONSOLE_IRQ=0` を指定してください。この場合、出力先は `build/compat/images/`（バンク版はその下の `banked/`）になります。ローダーの診断用イメージも同じ出力先を使用します。ビルドの中間ファイルは `build/cpm3/` に格納されます。
 
-`DEVICE` reports CRT and TTY. CRT is local input/output; TTY is serial input/output at the firmware-selected baud rate (nominally 4800 bps). DEVICE supports routing but does not program the hardware baud clock. TTY supports the BIOS kernel's optional XON/XOFF mode. To restore the local console, use `DEVICE CONIN:=CRT` and `DEVICE CONOUT:=CRT` (enter commands on the currently selected console). MULTIO is advisory; the native track cache continues to handle 128-byte logical transfers for both BDOS variants.
+HDD イメージは拡張子 `.img` で出力されます。デフォルトの HDD モデルは M2233B です。M2243B を使用する場合は `HDD_MODEL=m2243b` を追加してください。既存の HDD イメージは上書きしません。
 
-## RAM disk
+### 必要なメモリー容量
 
-Banked systems with at least 256 KiB expose J: automatically. Capacity is 54–438 KiB before the 2 KiB directory reservation. Data survives warm boot but not cold boot or reset. `FORMAT J:` empties the directory (not a secure erase); `/S` and `/L` are not supported on J:. `MEM` reports its allocation and `SHOW J:` reports filesystem space.
+128 KiB から 1 MiB までの RAM 構成に対応しています。バンク版のビルド時に RAM 容量を指定する必要はありません。
 
-## FORMAT
+コールドブート時に CPMLDR が物理バンクを検査し、必要な RAM 容量が確保されていることを確認します。追加 RAM が利用可能な場合、バンク版ではディレクトリーハッシュを有効にし、CCP の未変更のコピーをバンク 2 に保存します。128 KiB 構成では、従来どおりウォームブート時にディスクから CCP を再ロードします。CCP.COM を更新した場合は、リセットして再ロードしてください。
 
-`FORMAT B:` (2D), `FORMAT F:` (2HD), `FORMAT I:` (HDD initialization) and `/L` (floppy only) are supported. `/S` additionally installs the matching IPL, native server, CPMLDR, CPM3.SYS and CCP.COM from the boot disk. The target must not be the boot/current drive. Use disposable media and confirm destructive operations. Utilities are not copied. Builds require asm8080 for FORMAT.COM in addition to z80asm; see docs/FORMAT.md.
+## キャラクターデバイス
 
-## Date and time
+`DEVICE` コマンドで CRT と TTY の設定を確認・変更できます。
 
-`DATE` uses the FM-11 display subsystem 50 Hz timer. The software calendar starts at 1 January 1978 at cold boot; set the current date/time with `DATE SET`. Warm boot preserves the clock. No battery-backed RTC or host-clock synchronization is assumed. Standard CP/M 3 timestamp support is available on disks explicitly initialized for timestamps with INITDIR and SET; do not initialize valuable CP/M 2.2 disks without a backup.
+- CRT：ローカルコンソールの入出力
+- TTY：RS-232C による入出力（通信速度はファームウェアの設定に従い、標準では 4800 bps）
 
-## Memory information
+DEVICE による入出力先の切り替えに対応していますが、ハードウェアの通信速度は変更しません。TTY では BIOS カーネルのオプションである XON/XOFF フロー制御を利用できます。
 
-Run `MEM` at the CP/M prompt to display detected physical RAM, system type, TPA size in bytes and whole KiB, active directory hashing and CCP cache, fixed physical bank, RAM disk capacity, and logical bank allocation. MEM.COM is assembled with z80asm and included in every runtime boot image. It is read-only and requires the FM-11 BIOS memory-query extension (version 2). Free denotes middle-window RAM not allocated by this BIOS, not additional TPA. Native server/cache and fixed windows are not part of the bank allocation listing.
+ローカルコンソールに戻すには、現在選択されているコンソールから以下のコマンドを実行してください。
 
-## Regression tests
+```text
+DEVICE CONIN:=CRT
+DEVICE CONOUT:=CRT
+```
 
-Run `make test` for host-only checks, and `make release-builds` for the twelve standard boot images (two CPU families, two BIOS modes, three media). Build sequentially; move existing HDD images aside first. See [regression checklist](docs/regression.md) for emulator tests and compatibility builds.
+MULTIO は BIOS への事前通知として扱います。バンク版・非バンク版ともに、128 バイト単位の論理セクター転送はネイティブ I/O サーバーのトラックキャッシュによって処理されます。
 
-## RAW / D88 conversion
+## RAM ディスク
 
-Use the same tool in either direction; the input extension selects the direction and the output name defaults to the same basename with the other extension. FM-11 2D and mixed-density 2HD geometry are detected automatically. Existing files are protected unless `--force` is specified.
+256 KiB 以上の RAM を搭載したバンク版では、RAM ディスク J: が自動的に利用可能になります。容量は搭載 RAM に応じて 54～438 KiB となります（ディレクトリー領域 2 KiB を含む）。
+
+ウォームブートでは内容が保持されますが、コールドブートやリセットでは失われます。`FORMAT J:` でディレクトリーを初期化できます（データの完全消去ではありません）。J: では `/S` と `/L` オプションは使用できません。
+
+`MEM` で RAM ディスクへのメモリー割り当てを、`SHOW J:` でファイルシステムの空き容量を確認できます。
+
+## ディスクのフォーマット（FORMAT）
+
+`FORMAT B:`（2D）、`FORMAT F:`（2HD）、`FORMAT I:`（HDD の初期化）などの操作に対応しています。`/L` オプションはフロッピーディスク専用です。
+
+`/S` を指定すると、転送先に対応する IPL と、起動ディスクのネイティブ I/O サーバー、CPMLDR、CPM3.SYS、CCP.COM をインストールし、起動可能なディスクを作成します。一般のユーティリティーはコピーしません。
+
+起動ドライブおよびカレントドライブはフォーマットできません。フォーマットによって既存のファイルが失われるため、不要な媒体を使用するか、事前にバックアップを作成してください。
+
+FORMAT.COM のビルドには z80asm に加えて asm8080 が必要です。詳細は [FORMAT の説明](docs/FORMAT.md) を参照してください。
+
+## 日付と時刻
+
+`DATE` コマンドによる日時管理には、FM-11 のディスプレイサブシステムの 50 Hz タイマーを使用します。
+
+コールドブート時の初期日時は 1978 年 1 月 1 日 00:00:00 です。`DATE SET` で現在の日時を設定してください。ウォームブートでは日時が保持されます。バッテリーバックアップ付き RTC やホスト OS との時刻同期は前提としていません。
+
+INITDIR と SET を使用してタイムスタンプ対応の設定を行ったディスクでは、CP/M 3 標準のファイルタイムスタンプ機能を利用できます。重要な CP/M 2.2 ディスクに対しては、バックアップせずにディレクトリーを初期化しないでください。
+
+## メモリー情報（MEM）
+
+CP/M のコマンドプロンプトから `MEM` を実行すると、以下の情報を確認できます。
+
+- 検出された物理 RAM 容量
+- システムの種類（バンク版／非バンク版）
+- TPA サイズ（バイト単位および KiB 単位）
+- ディレクトリーハッシュと CCP キャッシュの有効状態
+- 固定領域の物理バンク番号
+- RAM ディスクの容量
+- 論理バンクごとのメモリー使用状況
+
+MEM.COM は z80asm でアセンブルされ、通常の起動ディスクイメージすべてに収録されます。読み出し専用のコマンドで、FM-11 BIOS のメモリー情報取得用拡張 API（バージョン 2）を利用します。
+
+表示上の Free は、BIOS によって割り当てられていないバンク切り替え領域を示すものであり、TPA として利用可能な容量ではありません。ネイティブ I/O サーバー、トラックキャッシュおよび固定メモリー領域は、バンク使用状況の表示対象外です。
+
+## 回帰テスト
+
+ホスト側の自動テストは以下のコマンドで実行できます。
+
+```sh
+make test
+```
+
+標準の起動ディスクイメージ全 12 構成（2 種類の CPU 構成、バンク版・非バンク版、3 種類の媒体）を一括生成するには、以下のコマンドを使用します。
+
+```sh
+make release-builds
+```
+
+ビルドは順次実行してください。既存の HDD イメージは事前に別の場所に移動してください。エミュレータ上での動作確認や互換性重視のビルドについては、[回帰テスト項目](docs/regression.md) を参照してください。
+
+## RAW／D88 形式の相互変換
+
+同じツールで双方向の変換が可能です。入力ファイルの拡張子によって変換方向が決まります。出力ファイル名を省略した場合は、入力ファイルの拡張子を置き換えた名前になります。
+
+FM-11 の 2D および混合セクターサイズの 2HD ディスク形式を自動判別します。`--force` を指定しない限り、既存のファイルは上書きしません。
 
 ```sh
 python3 tools/raw2d88.py disk.raw disk.d88
@@ -51,4 +118,8 @@ python3 tools/raw2d88.py --force build/images/fm11_cpm3_2d.raw
 python3 tests/test_raw2d88.py
 ```
 
-For RAW-to-D88, optionally use `--label "FM11 CPM3"`; use `--media 2d` or `--media 2hd` to require a particular geometry. D88-to-RAW sorts sectors by sector ID and rejects malformed or unsupported geometry, concatenated disks and error/deleted sectors. RAW retains sector data, not D88 metadata (label, write protection, density flags or physical sector order). HDD .img files are not supported by this tool.
+RAW から D88 への変換時には、`--label "FM11 CPM3"` でディスクラベルを指定できます。`--media 2d` または `--media 2hd` を指定すると、対象のディスク形式を明示できます。
+
+D88 から RAW への変換では、セクター ID 順にデータを並べ替えます。不正な形式、未対応のディスク構成、複数ディスクを連結したイメージ、エラーセクターおよび削除データマーク付きセクターは変換対象外です。
+
+RAW 形式にはセクターデータのみが保存され、D88 固有のメタデータ（ディスクラベル、書き込み保護、記録密度フラグ、物理的なセクター配置順序など）は保持されません。HDD の `.img` ファイルは変換対象外です。
