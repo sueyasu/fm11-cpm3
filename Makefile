@@ -69,17 +69,22 @@ cpm3-loader-2d: cpm3-loader
 
 MEDIA ?= 2d
 SYS_BUILD := build/cpm3/$(if $(filter 2d,$(MEDIA)),system,system-$(MEDIA))$(if $(filter 1,$(BANKED)),-banked)
+BIOS_NAME := $(if $(filter 1,$(BANKED)),bnkbios3,bios3)
 .PHONY: cpm3-bios cpm3-system boot-2d
 cpm3-bios: cpm3-loader
 	$(PYTHON) tools/prepare_cpm3_system.py --media $(MEDIA) $(BANKED_FLAG)
 	cd $(SYS_BUILD) && for src in bioskrnl scb fm11bios; do timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" rmac.com $$src > $$src.rel.log 2>&1 || exit $$?; cat $$src.rel.log; $(PYTHON) ../../../tools/prepare_cpm3.py --check-asm-log $$src.rel.log || exit $$?; done
-	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" link.com '+-bios3=bioskrnl,scb,fm11bios[os]' > bios3.spr.log 2>&1
-	cat $(SYS_BUILD)/bios3.spr.log
-	test -s $(SYS_BUILD)/bios3.spr
+	rm -f $(SYS_BUILD)/$(BIOS_NAME).spr
+	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" link.com '+-$(BIOS_NAME)=bioskrnl,scb,fm11bios[os]' > $(BIOS_NAME).spr.log 2>&1
+	cat $(SYS_BUILD)/$(BIOS_NAME).spr.log
+	test -s $(SYS_BUILD)/$(BIOS_NAME).spr
 cpm3-system: cpm3-bios
 	rm -f $(SYS_BUILD)/cpm3.sys
-	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" gencpm.com '+-auto display'
+	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" gencpm.com '+-auto display' > gencpm.log 2>&1 || { status=$?; cat $(SYS_BUILD)/gencpm.log; exit $status; }
+	cat $(SYS_BUILD)/gencpm.log
+	@if grep -aiE 'ERROR[[:space:]]*:' $(SYS_BUILD)/gencpm.log; then rm -f $(SYS_BUILD)/cpm3.sys; exit 1; fi
 	test -s $(SYS_BUILD)/cpm3.sys
+	$(PYTHON) -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); from mk_cpm3_loader import validate_system; validate_system(Path("$(SYS_BUILD)/cpm3.sys").read_bytes(), $(BANKED)==1)'
 boot-2d: cpm3-system
 	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
 

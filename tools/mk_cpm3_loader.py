@@ -39,14 +39,17 @@ def validate_system(system, banked=False):
         raise ValueError("truncated CPM3.SYS")
     top, pages, btop, bpages, entry = struct.unpack_from("<BBBBH", system)
     low = top - pages
+    layout = (f"resident={low*256:04X}-{top*256:04X} (exclusive), "
+              f"banked={(btop-bpages)*256:04X}-{btop*256:04X} (exclusive), "
+              f"entry={entry:04X}, pages={pages}/{bpages}")
     if not pages or top > 0xfb or low < (0xc0 if banked else 0x1b):
-        raise ValueError("unsafe resident CPM3.SYS load range")
+        raise ValueError("unsafe resident CPM3.SYS load range: " + layout)
     if banked:
         if not bpages or btop > 0xc0 or btop-bpages < 0x40:
-            raise ValueError("unsafe banked CPM3.SYS load range")
+            raise ValueError("unsafe banked CPM3.SYS load range: " + layout)
         if not (low*256 <= entry < top*256 or
                 (btop-bpages)*256 <= entry < btop*256):
-            raise ValueError("entry outside loaded system")
+            raise ValueError("entry outside loaded system: " + layout)
     elif bpages or not low*256 <= entry < top*256:
         raise ValueError("unsafe nonbanked CPM3.SYS load map")
     if len(system) < 256 + (pages+bpages)*256:
