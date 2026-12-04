@@ -24,6 +24,10 @@ Native layout supports 128 KiB through 1 MiB. Build banked images with `BANKED=1
 
 `DEVICE` reports CRT and TTY. CRT is local input/output; TTY is serial input/output at the firmware-selected baud rate (nominally 4800 bps). DEVICE supports routing but does not program the hardware baud clock. TTY supports the BIOS kernel's optional XON/XOFF mode. To restore the local console, use `DEVICE CONIN:=CRT` and `DEVICE CONOUT:=CRT` (enter commands on the currently selected console). MULTIO is advisory; the native track cache continues to handle 128-byte logical transfers for both BDOS variants.
 
+## FORMAT
+
+`FORMAT B:` (2D), `FORMAT F:` (2HD), `FORMAT I:` (HDD initialization) and `/L` (floppy only) are supported. `/S` additionally installs the matching IPL, native server, CPMLDR, CPM3.SYS and CCP.COM from the boot disk. The target must not be the boot/current drive. Use disposable media and confirm destructive operations. Utilities are not copied. Builds require asm8080 for FORMAT.COM in addition to z80asm; see docs/FORMAT.md.
+
 ## Date and time
 
 `DATE` uses the FM-11 display subsystem 50 Hz timer. The software calendar starts at 1 January 1978 at cold boot; set the current date/time with `DATE SET`. Warm boot preserves the clock. No battery-backed RTC or host-clock synchronization is assumed. Standard CP/M 3 timestamp support is available on disks explicitly initialized for timestamps with INITDIR and SET; do not initialize valuable CP/M 2.2 disks without a backup.

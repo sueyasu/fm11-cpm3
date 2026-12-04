@@ -2,11 +2,11 @@
         cseg
         public ?init,?ldccp,?rlccp,?time
         public ?ci,?co,?cist,?cost,?cinit,@ctbl
-        public ?move,?xmove,?bank,@dtbl,?fmsync,?meminfo
+        public ?move,?xmove,?bank,@dtbl,?fmsync,?meminfo,?rawapi
         extrn @civec,@covec,@aivec,@aovec,@lovec
         extrn @adrv,@trk,@sect,@dma,@cnt,@dbnk,@cbnk
         extrn ?pmsg,?conin
-        extrn @date,@hour,@min,@sec
+        extrn @date,@hour,@min,@sec,@ccpdrv
 
 dmabank equ 0fbf3h
 bootdrv equ 0fbf4h
@@ -48,6 +48,7 @@ dynhash equ 0
         sta 3
         lda bootdrv
         sta 4
+        sta @ccpdrv
         lxi h,8000h
         shld @civec
         shld @covec
@@ -236,6 +237,22 @@ memnoccp:
         mov d,b
         mov b,a
         mov a,d
+        ret
+
+; Raw API at BIOS base+93. The physical backend uses the fixed bank;
+; in both BIOS modes the transient middle window is in that bank.
+; Caller must have no pending BDOS writes and use a TPA-only buffer.
+?rawapi:
+        jmp rawentry
+        db 'FM11RAW',1
+rawentry:
+        cpi 7
+        jc rawbad
+        cpi 0ch
+        jnc rawbad
+        jmp iocall
+rawbad: mvi a,1
+        ora a
         ret
 
 ; Native service preserves Z80 registers except A and flags.

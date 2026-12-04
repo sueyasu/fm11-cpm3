@@ -34,7 +34,8 @@ def main():
     if src.count(reserved) != 3:
         raise ValueError("unexpected BIOS reserved vectors")
     src = src.replace(reserved, "\tjmp ?meminfo\t; FM-11 memory query", 1)
-    src = src.replace("\textrn ?bank\t", "\textrn ?meminfo\n\textrn ?bank\t", 1)
+    src = src.replace(reserved, "\tjmp ?rawapi\t; FM-11 raw disk API", 1)
+    src = src.replace("\textrn ?bank\t", "\textrn ?meminfo,?rawapi\n\textrn ?bank\t", 1)
     # Mask unsupported devices before scanning the two-entry CHRTBL.
     # MULTIO is advisory: the BDOS still issues each READ/WRITE.
     replacements = [
@@ -57,6 +58,10 @@ def main():
     (dst / "bioskrnl.asm").write_bytes(cpm_text(src.encode("ascii")))
     for name, origin in (("scb.asm", BASE/"upstream"), ("fm11bios.asm", BASE/"fm11"), ("gencpm.dat", BASE/"fm11")):
         (dst/name).write_bytes(cpm_text((origin/name).read_bytes()))
+    # SCB offset 13h is the CCP default drive (BDOS scb$pg+AFh).
+    scb = (BASE / "upstream" / "scb.asm").read_text()
+    scb = scb.replace("\tend", "\tpublic @ccpdrv\n@ccpdrv equ scb$base+13h\n\tend")
+    (dst / "scb.asm").write_bytes(cpm_text(scb.encode("ascii")))
     config = (BASE / "fm11" / "gencpm.dat").read_text()
     config = config.replace("BOOTDRV = A", "BOOTDRV = " + {"2d": "A", "2hd": "E", "hdd": "I"}[args.media])
     if args.banked:

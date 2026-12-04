@@ -2,6 +2,13 @@
 ; Generated IPL templates follow the initialized variables.
         ORG 0100H
 START   LXI SP,STACKTOP
+        LHLD 0006H
+        LXI D,STACKTOP
+        MOV A,L
+        SUB E
+        MOV A,H
+        SBB D
+        JC NOAPI
         LXI D,MSGTITLE
         CALL PRINT
         LDA 0080H
@@ -90,18 +97,41 @@ PARSED  LDA TARGET
         CPI 2
         JZ USAGE
 FINDAPI LHLD 0001H
-        LXI D,36H
+        LXI D,5AH
         DAD D
         MOV A,M
         CPI 0C3H
         JNZ NOAPI
+        INX H
+        MOV E,M
+        INX H
+        MOV D,M
+        MOV A,D
+        ORA E
+        JZ NOAPI
+        XCHG
+        MOV A,M
+        CPI 0C3H
+        JNZ NOAPI
         SHLD APIENTRY+1
+        INX H
+        INX H
+        INX H
+        LXI D,APISIG
+        MVI B,8
+SIGLOOP LDAX D
+        CMP M
+        JNZ NOAPI
+        INX D
+        INX H
+        DCR B
+        JNZ SIGLOOP
         MVI A,0BH
         CALL APIENTRY
         ORA A
         JNZ NOAPI
         LDA 0FBF9H
-        CPI 3
+        CPI 2
         JNC NOAPI
         STA CPUTYPE
         LDA TARGET
@@ -137,6 +167,7 @@ CONFIRMED LXI D,MSGNL
         LXI D,MSGSOURCE
         CALL PRINT
         CALL LOADSOURCE
+        CALL PREFLIGHT
 DESTROY LDA TARGET
         STA IODRV
         LXI H,0
@@ -210,12 +241,16 @@ AFTERCLEAR LDA MODE
         LXI D,MSGINSTALL
         CALL PRINT
         CALL INSTALL
-FINISH  LXI D,MSGDONE
+        CALL COPYFILES
+FINISH  MVI C,13
+        CALL 5
+        LXI D,MSGDONE
         CALL PRINT
         JMP 0
 FAIL    LXI D,MSGFAIL
         CALL PRINT
-        ; WBOOT resets BDOS login/allocation state even after partial writes.
+        MVI C,13
+        CALL 5
         JMP 0
 USAGE   LXI D,MSGUSAGE
         CALL PRINT
@@ -264,7 +299,7 @@ LOADSOURCE LDA 0FBF4H
         LXI H,6656
         SHLD REMAIN
         CALL READIMAGE
-        ; Refuse an obviously invalid native or CCP/CBIOS image.
+        ; Refuse an obviously invalid native or CPMLDR image.
         LDA CPUTYPE
         ORA A
         JNZ CHECKX86
@@ -279,10 +314,7 @@ CHECKX86 LDA IMAGE
         CPI 0FAH
         JNZ FAIL
 CHECKCORE LDA IMAGE+6144
-        CPI 0C3H
-        JNZ FAIL
-        LDA IMAGE+6144+5632
-        CPI 0C3H
+        CPI 31H
         JNZ FAIL
         RET
 ; IPL starts at side-track 0, sector 1, native follows 512 bytes.
@@ -742,7 +774,139 @@ MATCH   MOV A,M
         JNZ MATCH
         RET
 
-MSGTITLE DB 'FM-11 CP/M-80 FORMAT',13,10,24H
+; Reset BDOS before accessing a newly formatted filesystem.
+; Work in user 0 with single-record transfers and return errors.
+FILEINIT MVI C,13
+        CALL 5
+        MVI E,0
+        MVI C,32
+        CALL 5
+        MVI E,1
+        MVI C,44
+        CALL 5
+        MVI E,0FFH
+        MVI C,45
+        CALL 5
+        RET
+; Source file names are fixed. Verify both can be opened/read before
+; destructive I/O. Copy after format using standard BDOS calls.
+PREFLIGHT CALL FILEINIT
+        LXI H,SYSNAME
+        CALL PREPFCB
+        CALL PREFILE
+        LXI H,CCPNAME
+        CALL PREPFCB
+        CALL PREFILE
+        RET
+PREFILE LXI D,SRCFCB
+        MVI C,15
+        CALL 5
+        CPI 4
+        JNC FAIL
+        LXI D,BUFFER
+        MVI C,26
+        CALL 5
+PRELOOP LXI D,SRCFCB
+        MVI C,20
+        CALL 5
+        ORA A
+        JZ PRELOOP
+        CPI 1
+        JNZ FAIL
+        LXI D,SRCFCB
+        MVI C,16
+        CALL 5
+        CPI 4
+        JNC FAIL
+        RET
+COPYFILES CALL FILEINIT
+        LXI H,SYSNAME
+        CALL PREPFCB
+        CALL COPYFILE
+        LXI H,CCPNAME
+        CALL PREPFCB
+        CALL COPYFILE
+        MVI C,48
+        MVI E,0
+        CALL 5
+        ORA A
+        JNZ FAIL
+        RET
+; HL points to eleven name/extension characters.
+PREPFCB PUSH H
+        LXI H,SRCFCB
+        LXI B,72
+        MVI D,0
+        CALL FILL
+        POP H
+        LXI D,SRCFCB+1
+        MVI B,11
+NAMELOOP MOV A,M
+        STAX D
+        INX H
+        INX D
+        DCR B
+        JNZ NAMELOOP
+        LXI H,SRCFCB+1
+        LXI D,DSTFCB+1
+        MVI B,11
+NAMECOPY MOV A,M
+        STAX D
+        INX H
+        INX D
+        DCR B
+        JNZ NAMECOPY
+        LDA 0FBF4H
+        INR A
+        STA SRCFCB
+        LDA TARGET
+        INR A
+        STA DSTFCB
+        RET
+COPYFILE LXI D,SRCFCB
+        MVI C,15
+        CALL 5
+        CPI 4
+        JNC FAIL
+        LXI D,DSTFCB
+        MVI C,22
+        CALL 5
+        CPI 4
+        JNC FAIL
+        LXI D,BUFFER
+        MVI C,26
+        CALL 5
+COPYLOOP LXI D,SRCFCB
+        MVI C,20
+        CALL 5
+        CPI 1
+        JZ COPYEND
+        ORA A
+        JNZ FAIL
+        LXI D,DSTFCB
+        MVI C,21
+        CALL 5
+        ORA A
+        JNZ FAIL
+        JMP COPYLOOP
+COPYEND LXI D,DSTFCB
+        MVI C,16
+        CALL 5
+        CPI 4
+        JNC FAIL
+        LXI D,SRCFCB
+        MVI C,16
+        CALL 5
+        CPI 4
+        JNC FAIL
+        RET
+SYSNAME DB 'CPM3    SYS'
+CCPNAME DB 'CCP     COM'
+SRCFCB DS 36
+DSTFCB DS 36
+
+APISIG DB 'FM11RAW',1
+MSGTITLE DB 'FM-11 CP/M 3 FORMAT',13,10,24H
 MSGUSAGE DB 'Usage: FORMAT A:..I: or FORMAT HDD [/S|/L]',13,10
         DB '/S bootable, /L physical only (FDD)',13,10,24H
 MSGUNSAFE DB 'Cannot format boot or current drive',13,10,24H

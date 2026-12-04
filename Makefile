@@ -87,7 +87,7 @@ cpm3-system: cpm3-bios cpm3-commands
 	$(PYTHON) tools/run_gencpm.py --directory $(SYS_BUILD) --zxcc "$(ZXCC)" --timeout "$(CPM_TIMEOUT)" $(BANKED_FLAG)
 	test -s $(SYS_BUILD)/cpm3.sys
 boot-2d: cpm3-system
-	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --output $(IMAGE_BUILD)
+	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --extra-command build/cpm3/commands/FORMAT.COM --output $(IMAGE_BUILD)
 
 .PHONY: boot-2hd cpm3-loader-2hd
 boot-2hd:
@@ -107,7 +107,7 @@ cpm3-native8088:
 	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_2hd.bin i8086/ipl_2hd.asm
 	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_hdd.bin i8086/ipl_hdd.asm
 boot8088-2d: cpm3-system cpm3-native8088
-	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --output $(IMAGE_BUILD)
+	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --extra-command build/cpm3/commands/FORMAT.COM --output $(IMAGE_BUILD)
 boot8088-2hd:
 	$(MAKE) boot8088-2d MEDIA=2hd
 cpm3-loader8088-2d: cpm3-loader cpm3-native8088
@@ -119,17 +119,23 @@ HDD_MODEL ?= m2233b
 .PHONY: boot-hdd boot8088-hdd
 boot-hdd:
 	$(MAKE) cpm3-system MEDIA=hdd
-	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media hdd --model $(HDD_MODEL) --ipl $(LDR_BUILD)/ipl_hdd.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/cpm3.sys --ccp build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --output $(IMAGE_BUILD)
+	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media hdd --model $(HDD_MODEL) --ipl $(LDR_BUILD)/ipl_hdd.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/cpm3.sys --ccp build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --extra-command build/cpm3/commands/FORMAT.COM --output $(IMAGE_BUILD)
 boot8088-hdd:
 	$(MAKE) cpm3-system cpm3-native8088 MEDIA=hdd
-	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime $(BANKED_FLAG) --media hdd --model $(HDD_MODEL) --ipl $(NATIVE8088)/ipl_hdd.bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/cpm3.sys --ccp build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --output $(IMAGE_BUILD)
+	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime $(BANKED_FLAG) --media hdd --model $(HDD_MODEL) --ipl $(NATIVE8088)/ipl_hdd.bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/cpm3.sys --ccp build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --extra-command build/cpm3/commands/FORMAT.COM --output $(IMAGE_BUILD)
 
 # Standalone read-only native bank/DMA diagnostic (Ubuntu: z80asm).
 Z80ASM ?= z80asm
+ASM8080 ?= asm8080
 .PHONY: cpm3-commands
-cpm3-commands:
+cpm3-commands: cpm3-loader cpm3-native8088
 	mkdir -p build/cpm3/commands
 	$(Z80ASM) -o build/cpm3/commands/MEM.COM command/mem.asm
+	$(PYTHON) tools/mk_format_ipls.py build/cpm3/commands/ipls.asm $(LDR_BUILD)/ipl_2d.bin $(LDR_BUILD)/ipl_2hd.bin $(LDR_BUILD)/ipl_hdd.bin $(NATIVE8088)/ipl_2d.bin $(NATIVE8088)/ipl_2hd.bin $(NATIVE8088)/ipl_hdd.bin
+	cat command/FORMAT.ASM build/cpm3/commands/ipls.asm > build/cpm3/commands/format.asm
+	$(ASM8080) build/cpm3/commands/format.asm -obuild/cpm3/commands/format
+	cp build/cpm3/commands/format.bin build/cpm3/commands/FORMAT.COM
+	$(PYTHON) tests/check_format.py build/cpm3/commands/FORMAT.COM $(LDR_BUILD)/ipl_2d.bin $(LDR_BUILD)/ipl_2hd.bin $(LDR_BUILD)/ipl_hdd.bin $(NATIVE8088)/ipl_2d.bin $(NATIVE8088)/ipl_2hd.bin $(NATIVE8088)/ipl_hdd.bin
 .PHONY: banktest
 banktest:
 	mkdir -p build/cpm3/tests
