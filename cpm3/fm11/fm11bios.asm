@@ -2,7 +2,7 @@
         cseg
         public ?init,?ldccp,?rlccp,?time
         public ?ci,?co,?cist,?cost,?cinit,@ctbl
-        public ?move,?xmove,?bank,@dtbl,?fmsync
+        public ?move,?xmove,?bank,@dtbl,?fmsync,?meminfo
         extrn @civec,@covec,@aivec,@aovec,@lovec
         extrn @adrv,@trk,@sect,@dma,@cnt,@dbnk,@cbnk
         extrn ?pmsg,?conin
@@ -199,6 +199,42 @@ ccpload: dw 0
 ccpleft: db 0
 saveusr: db 0
 savedrv: db 0
+
+; FM-11 extension at BIOS base + 90 (first reserved vector).
+; Signature at entry+3 permits detection without calling an old BIOS.
+; Version 1 returns A=flags (bit 0 banked, bit 1 hash, bit 2 CCP),
+; B=detected physical bank count, C=fixed physical bank.
+; No bank switching or disk I/O. Callable from the TPA.
+?meminfo:
+        jmp memquery
+        db 'FM11MEM',1
+memquery:
+        mvi b,bankmode
+        if dynhash
+        lhld dpha+22
+        mov a,h
+        ana l
+        inr a
+        jz memnohash
+        mov a,b
+        ori 2
+        mov b,a
+memnohash:
+        lda ccpcached
+        ora a
+        jz memnoccp
+        mov a,b
+        ori 4
+        mov b,a
+memnoccp:
+        endif
+        lda fixedbank
+        mov c,a
+        lda 0fbf2h
+        mov d,b
+        mov b,a
+        mov a,d
+        ret
 
 ; Native service preserves Z80 registers except A and flags.
 iocall: sta cmd

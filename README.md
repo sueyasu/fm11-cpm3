@@ -20,6 +20,10 @@ HDD images: `make boot-hdd` or `make boot8088-hdd`, with optional `HDD_MODEL=m22
 
 Native layout supports 128 KiB through 1 MiB. Build banked images with `BANKED=1`; no RAM capacity option is needed. CPMLDR probes physical banks at cold boot and validates the minimum RAM requirement. The universal banked image automatically enables directory hashing and caches a pristine CCP in bank 2 when extra RAM is present. With 128 KiB, CCP is reloaded from disk as before. Reset to reload an updated CCP.COM. Nonbanked and banked images use separate output directories.
 
+## Memory information
+
+Run `MEM` at the CP/M prompt to display detected physical RAM, system type, TPA size in bytes and whole KiB, active directory hashing and CCP cache, fixed physical bank, and logical bank allocation. MEM.COM is assembled with z80asm and included in every runtime boot image. It is read-only and requires the FM-11 BIOS memory-query extension (version 1). Free denotes middle-window RAM not allocated by this BIOS, not additional TPA. Native server/cache and fixed windows are not part of the bank allocation listing.
+
 ## RAW / D88 conversion
 
 Use the same tool in either direction; the input extension selects the direction and the output name defaults to the same basename with the other extension. FM-11 2D and mixed-density 2HD geometry are detected automatically. Existing files are protected unless `--force` is specified.

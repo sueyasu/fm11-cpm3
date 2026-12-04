@@ -29,6 +29,12 @@ def main():
         dst = dst.with_name(dst.name + "-banked")
     dst.mkdir(parents=True, exist_ok=True)
     src = (BASE / "upstream" / "bioskrnl.asm").read_text()
+    # Use only the first reserved BIOS vector; leave other entries intact.
+    reserved = "\tjmp 0\t\t; reserved for future expansion"
+    if src.count(reserved) != 3:
+        raise ValueError("unexpected BIOS reserved vectors")
+    src = src.replace(reserved, "\tjmp ?meminfo\t; FM-11 memory query", 1)
+    src = src.replace("\textrn ?bank\t", "\textrn ?meminfo\n\textrn ?bank\t", 1)
     replacements = [
         (r"^banked[ \t]+equ[ \t]+true[ \t]*$", "banked equ true" if args.banked else "banked equ false"),
         (r"^[ \t]*maclib[ \t]+modebaud[^\n]*$", "mb$xonxoff equ 10h"),

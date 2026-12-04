@@ -89,6 +89,7 @@ def main():
     p.add_argument("--system", type=Path)
     p.add_argument("--ccp", type=Path)
     p.add_argument("--commands", type=Path)
+    p.add_argument("--extra-command", type=Path, action="append", default=[])
     p.add_argument("--runtime", action="store_true")
     p.add_argument("--banked", action="store_true")
     p.add_argument("--missing-system", action="store_true")
@@ -126,6 +127,7 @@ def build_image(args, p, loader, staging):
         files.append(ccp)
         if args.commands:
             files.extend(p for p in sorted(args.commands.iterdir()) if p.suffix.lower() in (".com", ".hlp") and p.name.lower() not in ("ccp.com","rmac.com","mac.com","link.com","gencpm.com"))
+        files.extend(args.extra_command)
     if args.media == "hdd":
         stem = "fm11_cpm3_" + ("" if args.runtime else "loader_")
         if args.cpu == "8088":
