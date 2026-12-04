@@ -34,6 +34,25 @@ def diagnostic_system():
     assert len(code) <= 128
     return header + display + high + code.ljust(128, b"\0")
 
+def validate_system(system, banked=False):
+    if len(system) < 256:
+        raise ValueError("truncated CPM3.SYS")
+    top, pages, btop, bpages, entry = struct.unpack_from("<BBBBH", system)
+    low = top - pages
+    if not pages or top > 0xfb or low < (0xc0 if banked else 0x1b):
+        raise ValueError("unsafe resident CPM3.SYS load range")
+    if banked:
+        if not bpages or btop > 0xc0 or btop-bpages < 0x40:
+            raise ValueError("unsafe banked CPM3.SYS load range")
+        if not (low*256 <= entry < top*256 or
+                (btop-bpages)*256 <= entry < btop*256):
+            raise ValueError("entry outside loaded system")
+    elif bpages or not low*256 <= entry < top*256:
+        raise ValueError("unsafe nonbanked CPM3.SYS load map")
+    if len(system) < 256 + (pages+bpages)*256:
+        raise ValueError("truncated CPM3.SYS payload")
+
+
 def main():
     p = argparse.ArgumentParser()
     for name in ("ipl", "ioserver", "loader", "output"):
@@ -45,6 +64,7 @@ def main():
     p.add_argument("--ccp", type=Path)
     p.add_argument("--commands", type=Path)
     p.add_argument("--runtime", action="store_true")
+    p.add_argument("--banked", action="store_true")
     p.add_argument("--missing-system", action="store_true")
     args = p.parse_args()
     loader = args.loader.read_bytes()
@@ -68,8 +88,10 @@ def build_image(args, p, loader, staging):
         if len(system) < 256:
             p.error("truncated CPM3.SYS")
         top, pages, btop, bpages, entry = struct.unpack_from("<BBBBH", system)
-        if not pages or bpages or top > 0xfb or top <= pages or (top-pages)*256 < 0x1b00 or not (top-pages)*256 <= entry < top*256 or len(system) < 256 + pages*256:
-            p.error("unsafe or incomplete nonbanked CPM3.SYS load map")
+        try:
+            validate_system(system, args.banked)
+        except ValueError as exc:
+            p.error(str(exc))
         ccp = staging / "CCP.COM"
         ccp.write_bytes(args.ccp.read_bytes())
         if ccp.stat().st_size != 3200:

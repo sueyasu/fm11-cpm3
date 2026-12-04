@@ -19,7 +19,12 @@ else ifneq ($(MULTI_SECTOR)$(CONSOLE_IRQ),11)
 IMAGE_ROOT := build/multi$(MULTI_SECTOR)-irq$(CONSOLE_IRQ)
 NATIVE8088 := build/cpm3/multi$(MULTI_SECTOR)-irq$(CONSOLE_IRQ)/i8086
 endif
-IMAGE_BUILD := $(IMAGE_ROOT)/images
+BANKED ?= 0
+ifneq ($(filter $(BANKED),0 1),$(BANKED))
+$(error BANKED must be 0 or 1)
+endif
+IMAGE_BUILD := $(IMAGE_ROOT)/images$(if $(filter 1,$(BANKED)),/banked)
+BANKED_FLAG := $(if $(filter 1,$(BANKED)),--banked)
 .PHONY: all check prepare cpm3-tools-test cpm3-core clean
 all: prepare
 check:
@@ -41,7 +46,12 @@ LDR_BUILD := build/cpm3/loader
 cpm3-loader: cpm3-core
 	mkdir -p $(LDR_BUILD)
 	$(PYTHON) -c 'from pathlib import Path; p=Path("cpm3/fm11/ldrbios.asm"); Path("$(LDR_BUILD)/ldrbios.asm").write_bytes(p.read_bytes().replace(b"\r\n",b"\n").replace(b"\n",b"\r\n"))'
-	cp build/cpm3/core/cpmldr.rel $(LDR_BUILD)/
+	$(PYTHON) tools/prepare_cpm3_system.py --loader $(LDR_BUILD)
+	cp build/cpm3/core/makedate.lib $(LDR_BUILD)/
+	cp cpm3/dist/rmac.com $(LDR_BUILD)/
+	cd $(LDR_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" rmac.com cpmldr > cpmldr.rel.log 2>&1
+	cat $(LDR_BUILD)/cpmldr.rel.log
+	$(PYTHON) tools/prepare_cpm3.py --check-asm-log $(LDR_BUILD)/cpmldr.rel.log
 	cp cpm3/dist/rmac.com cpm3/dist/link.com $(LDR_BUILD)/
 	cd $(LDR_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" rmac.com ldrbios > ldrbios.rel.log 2>&1
 	cat $(LDR_BUILD)/ldrbios.rel.log
@@ -58,10 +68,10 @@ cpm3-loader-2d: cpm3-loader
 	$(PYTHON) tools/mk_cpm3_loader.py --ipl $(LDR_BUILD)/ipl_2d.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(IMAGE_BUILD)
 
 MEDIA ?= 2d
-SYS_BUILD := build/cpm3/$(if $(filter 2d,$(MEDIA)),system,system-$(MEDIA))
+SYS_BUILD := build/cpm3/$(if $(filter 2d,$(MEDIA)),system,system-$(MEDIA))$(if $(filter 1,$(BANKED)),-banked)
 .PHONY: cpm3-bios cpm3-system boot-2d
 cpm3-bios: cpm3-loader
-	$(PYTHON) tools/prepare_cpm3_system.py --media $(MEDIA)
+	$(PYTHON) tools/prepare_cpm3_system.py --media $(MEDIA) $(BANKED_FLAG)
 	cd $(SYS_BUILD) && for src in bioskrnl scb fm11bios; do timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" rmac.com $$src > $$src.rel.log 2>&1 || exit $$?; cat $$src.rel.log; $(PYTHON) ../../../tools/prepare_cpm3.py --check-asm-log $$src.rel.log || exit $$?; done
 	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" link.com '+-bios3=bioskrnl,scb,fm11bios[os]' > bios3.spr.log 2>&1
 	cat $(SYS_BUILD)/bios3.spr.log
@@ -71,7 +81,7 @@ cpm3-system: cpm3-bios
 	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" gencpm.com '+-auto display'
 	test -s $(SYS_BUILD)/cpm3.sys
 boot-2d: cpm3-system
-	$(PYTHON) tools/mk_cpm3_loader.py --runtime --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
+	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
 
 .PHONY: boot-2hd cpm3-loader-2hd
 boot-2hd:
@@ -91,7 +101,7 @@ cpm3-native8088:
 	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_2hd.bin i8086/ipl_2hd.asm
 	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_hdd.bin i8086/ipl_hdd.asm
 boot8088-2d: cpm3-system cpm3-native8088
-	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
+	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
 boot8088-2hd:
 	$(MAKE) boot8088-2d MEDIA=2hd
 cpm3-loader8088-2d: cpm3-loader cpm3-native8088
@@ -103,10 +113,10 @@ HDD_MODEL ?= m2233b
 .PHONY: boot-hdd boot8088-hdd
 boot-hdd:
 	$(MAKE) cpm3-system MEDIA=hdd
-	$(PYTHON) tools/mk_cpm3_loader.py --runtime --media hdd --model $(HDD_MODEL) --ipl $(LDR_BUILD)/ipl_hdd.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd/cpm3.sys --ccp build/cpm3/system-hdd/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
+	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media hdd --model $(HDD_MODEL) --ipl $(LDR_BUILD)/ipl_hdd.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/cpm3.sys --ccp build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
 boot8088-hdd:
 	$(MAKE) cpm3-system cpm3-native8088 MEDIA=hdd
-	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime --media hdd --model $(HDD_MODEL) --ipl $(NATIVE8088)/ipl_hdd.bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd/cpm3.sys --ccp build/cpm3/system-hdd/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
+	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime $(BANKED_FLAG) --media hdd --model $(HDD_MODEL) --ipl $(NATIVE8088)/ipl_hdd.bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/cpm3.sys --ccp build/cpm3/system-hdd$(if $(filter 1,$(BANKED)),-banked)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)
 
 # Standalone read-only native bank/DMA diagnostic (Ubuntu: z80asm).
 Z80ASM ?= z80asm

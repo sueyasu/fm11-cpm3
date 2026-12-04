@@ -9,12 +9,24 @@ from prepare_cpm3 import ROOT, BASE, BUILD, cpm_text
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--media", choices=("2d", "2hd", "hdd"), default="2d")
+    parser.add_argument("--banked", action="store_true")
+    parser.add_argument("--loader", type=Path)
     args = parser.parse_args()
+    if args.loader is not None:
+        src = (BASE / "upstream" / "cpmldr.asm").read_text()
+        old = "\tlda\tbank$len\n\tora\ta\n\tjz\texecute\n"
+        if src.count(old) != 1:
+            raise ValueError("unexpected CPMLDR bank load sequence")
+        src = src.replace(old, old + "\tcall\tbios$pg+81\t; select OS bank for banked payload\n\tlda\tbank$len\n")
+        (args.loader / "cpmldr.asm").write_bytes(cpm_text(src.encode("ascii")))
+        return
     dst = BUILD / ("system" if args.media == "2d" else "system-" + args.media)
+    if args.banked:
+        dst = dst.with_name(dst.name + "-banked")
     dst.mkdir(parents=True, exist_ok=True)
     src = (BASE / "upstream" / "bioskrnl.asm").read_text()
     replacements = [
-        (r"^banked[ \t]+equ[ \t]+true[ \t]*$", "banked equ false"),
+        (r"^banked[ \t]+equ[ \t]+true[ \t]*$", "banked equ true" if args.banked else "banked equ false"),
         (r"^[ \t]*maclib[ \t]+modebaud[^\n]*$", "mb$xonxoff equ 10h"),
         (r"^flush:[ \t]*\n[ \t]*xra[ \t]+a[ \t]*![ \t]*ret[^\n]*$", "flush:\n\tjmp ?fmsync"),
         (r"^[ \t]*extrn[ \t]+\?time[ \t]*;[ \t]*signal time operation[ \t]*$", "\textrn ?time,?fmsync"),
@@ -27,13 +39,21 @@ def main():
     (dst / "bioskrnl.asm").write_bytes(cpm_text(src.encode("ascii")))
     for name, origin in (("scb.asm", BASE/"upstream"), ("fm11bios.asm", BASE/"fm11"), ("gencpm.dat", BASE/"fm11")):
         (dst/name).write_bytes(cpm_text((origin/name).read_bytes()))
-    if args.media != "2d":
-        config = (BASE / "fm11" / "gencpm.dat").read_text()
-        config = config.replace("BOOTDRV = A", "BOOTDRV = " + {"2hd": "E", "hdd": "I"}[args.media])
-        (dst / "gencpm.dat").write_bytes(cpm_text(config.encode("ascii")))
+    config = (BASE / "fm11" / "gencpm.dat").read_text()
+    config = config.replace("BOOTDRV = A", "BOOTDRV = " + {"2d": "A", "2hd": "E", "hdd": "I"}[args.media])
+    if args.banked:
+        bios = (BASE / "fm11" / "fm11bios.asm").read_text().replace("bankmode equ 0", "bankmode equ 1").replace("CP/M 3 - nonbanked", "CP/M 3 - banked")
+        (dst / "fm11bios.asm").write_bytes(cpm_text(bios.encode("ascii")))
+        config = config.replace("BNKSWT = N", "BNKSWT = Y")
+        config += "COMBAS = C0\nNUMSEGS = 2\nMEMSEG00 = 40,80,02\nMEMSEG01 = 40,80,03\n"
+        config = re.sub(r"^(?:ODIRDRV|ODTADRV|OVLYDIR|OVLYDTA)[A-I] = .*\n", "", config, flags=re.M)
+        config = re.sub(r"^(NDIRREC|NDTAREC)([A-I]) = .*", r"\1\2 = 01", config, flags=re.M)
+        config += "".join(f"ALTBNKS{d} = Y\n" for d in "ABCDEFGHI")
+    (dst / "gencpm.dat").write_bytes(cpm_text(config.encode("ascii")))
     for name in ("rmac.com", "link.com", "gencpm.com"):
         shutil.copyfile(BASE/"dist"/name, dst/name)
-    for name in ("bdos3.spr", "ccp.com"):
+    modules = ("bnkbdos3.spr", "resbdos3.spr") if args.banked else ("bdos3.spr",)
+    for name in (*modules, "ccp.com"):
         shutil.copyfile(BUILD/"core"/name, dst/name)
 
 if __name__ == "__main__":

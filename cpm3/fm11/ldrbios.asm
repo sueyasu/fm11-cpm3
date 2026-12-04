@@ -43,7 +43,7 @@ bankreg equ 0fd2fh
         jmp noop
         jmp memmove
         jmp noop
-        jmp noop
+        jmp osbank
         jmp noop
         jmp noop
         jmp noop
@@ -60,6 +60,7 @@ boot:   di
         lda data
         cpi 2
         jnc stop
+        sta fixedbank
         sta bankreg
         sta dmabank
         xra a
@@ -74,6 +75,13 @@ boot:   di
         lda bootdrv
         sta drive
         ret
+; Called only after reading a nonzero banked payload length.
+osbank: lda fixedbank
+        xri 1
+        sta bankreg
+        sta dmabank
+        ret
+fixedbank: db 0
 stop:   di
         hlt
         jmp stop
