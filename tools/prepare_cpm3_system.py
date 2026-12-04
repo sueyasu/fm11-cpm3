@@ -48,6 +48,10 @@ def main():
     config = config.replace("BOOTDRV = A", "BOOTDRV = " + {"2d": "A", "2hd": "E", "hdd": "I"}[args.media])
     if args.banked:
         bios = (BASE / "fm11" / "fm11bios.asm").read_text().replace("bankmode equ 0", "bankmode equ 1").replace("CP/M 3 - nonbanked", "CP/M 3 - banked")
+        # Only the universal 128 KiB layout leaves all extra banks free.
+        # Explicit larger GENCPM profiles remain available for diagnostics.
+        if args.ram_kib == 128:
+            bios = bios.replace("dynhash equ 0", "dynhash equ 1")
         (dst / "fm11bios.asm").write_bytes(cpm_text(bios.encode("ascii")))
         config = config.replace("BNKSWT = N", "BNKSWT = Y")
         # Bank 0 directory buffers cannot be allocated in other banks.

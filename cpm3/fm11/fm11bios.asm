@@ -24,6 +24,7 @@ bankreg equ 0fd2fh
 ; Nonbanked build keeps logical bank zero in the native fixed bank.
 ; Banked generation will change this to 1 (bank zero opposite fixed bank).
 bankmode equ 0
+dynhash equ 0
 
 ?init:  mvi a,0bh
         call iocall
@@ -50,6 +51,9 @@ bankmode equ 0
         shld @aivec
         shld @aovec
         shld @lovec
+        if dynhash
+        call hashinit
+        endif
         lxi h,signon
         jmp ?pmsg
 initbad: di
@@ -369,6 +373,46 @@ bankxor: db 0
 movesrc: db 0
 movedst: db 0
 movepending: db 0
+
+; Dynamic directory hashing for the universal banked system.
+; GENCPM leaves all hash pointers disabled and allocates only bank 0.
+; The loader has validated the number of independent physical banks.
+; Each drive gets a private table (4 bytes per directory entry).
+; A-H: 128 entries, I: 512 entries, total 1800h bytes.
+; BDOS populates each table during first login and rebuilds on relogin.
+; Do not switch banks here: DPHs and the boot code must remain accessible.
+        if dynhash
+hashinit:
+        lda 0fbf2h
+        cpi 3
+        rc
+        lxi h,hashtable
+        lxi d,4000h
+        mvi b,9
+hashnext:
+        mov c,m
+        inx h
+        mov a,m
+        inx h
+        push h
+        mov h,a
+        mov l,c
+        mov m,e
+        inx h
+        mov m,d
+        inx h
+        mvi m,2
+        ; Each floppy table consumes 0200h; HDD is last (0800h).
+        inr d
+        inr d
+        pop h
+        dcr b
+        jnz hashnext
+        ret
+hashtable:
+        dw dpha+22,dphb+22,dphc+22,dphd+22
+        dw dphe+22,dphf+22,dphg+22,dphh+22,dphi+22
+        endif
 
 ; GENCPM fills the allocation/checksum vectors and buffer pointers.
 ; FFFFh explicitly disables hashing. Zero is a valid hash address,
