@@ -80,8 +80,8 @@ cpm3-bios: cpm3-loader
 	test -s $(SYS_BUILD)/$(BIOS_NAME).spr
 cpm3-system: cpm3-bios
 	rm -f $(SYS_BUILD)/cpm3.sys
-	cd $(SYS_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" gencpm.com '+-auto display' > gencpm.log 2>&1 || { status=$?; cat $(SYS_BUILD)/gencpm.log; exit $status; }
-	cat $(SYS_BUILD)/gencpm.log
+	@cd $(SYS_BUILD) && { timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" gencpm.com '+-auto display' 2>&1; echo $? > gencpm.status; } | tee $(SYS_BUILD)/gencpm.log
+	@test "$(cat $(SYS_BUILD)/gencpm.status)" = 0 || { rm -f $(SYS_BUILD)/cpm3.sys; exit 1; }
 	@if grep -aiE 'ERROR[[:space:]]*:' $(SYS_BUILD)/gencpm.log; then rm -f $(SYS_BUILD)/cpm3.sys; exit 1; fi
 	test -s $(SYS_BUILD)/cpm3.sys
 	$(PYTHON) -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); from mk_cpm3_loader import validate_system; validate_system(Path("$(SYS_BUILD)/cpm3.sys").read_bytes(), $(BANKED)==1)'
