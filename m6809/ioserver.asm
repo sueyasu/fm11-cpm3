@@ -150,11 +150,35 @@ ServiceNotRaw
         lbeq    ServiceSerialListSt
         cmpb    #MBCMD_SERIAL_MIRROR
         lbeq    ServiceSerialMirror
+        ifdef CPM3_LOADER
+        cmpb    #$18
+        beq     ServiceClockRead
+        cmpb    #$19
+        beq     ServiceClockInit
+        endc
 
 ServiceBad
         lda     #MBSTAT_ERROR
         sta     MBOX_STATUS
         lbra    ServiceDone
+
+        ifdef CPM3_LOADER
+ServiceClockInit
+        ldd     #$3D19
+        lbsr    LocalSubCall
+        bcs     ServiceBad
+        bra     ClockOK
+ServiceClockRead
+        ldd     #$3E00
+        lbsr    LocalSubCall
+        bcs     ServiceBad
+        ldd     >FM11_SUB_SHARED+13
+        std     MBOX_TRACK_H
+        ldd     >FM11_SUB_SHARED+15
+        std     MBOX_SECTOR_H
+ClockOK
+        lbra    ServiceCacheOK
+        endc
 
 ServiceRead
         lbsr    ValidateDiskRequest
@@ -443,6 +467,15 @@ LpcInstall
         bne     LpcNotInkey
         clr     >FM11_SUB_SHARED+4
 LpcNotInkey
+        ifdef CPM3_LOADER
+        cmpa    #$3D
+        bne     LpcNotClock
+        ldy     #FM11_SUB_SHARED+4
+        ldb     #17
+        clra
+        bra     LpcFill
+LpcNotClock
+        endc
         cmpa    #$20
         beq     LpcRectPayload
         cmpa    #$03

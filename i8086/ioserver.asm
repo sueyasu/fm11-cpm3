@@ -159,7 +159,7 @@ server_dispatch:
     jmp serial_status
 .not_listst:
     cmp al,0x17
-    jne failure
+    jne .not_mirror
     mov cx,0xffff
     mov dx,0xfd07
 .mirror:
@@ -168,6 +168,35 @@ server_dispatch:
     jnz serial_send
     loop .mirror
     jmp failure
+.not_mirror:
+%ifdef CPM3_LOADER
+    cmp al,0x19
+    jne .not_clock_init
+    mov ax,0x193d
+    call local_subcall
+    jmp finish
+.not_clock_init:
+    cmp al,0x18
+    jne failure
+    mov ax,0x003e
+    call local_subcall
+    jc failure
+    mov dx,SUB_MAILBOX+13
+    in al,dx
+    mov [es:MBOX_TRACK],al
+    inc dx
+    in al,dx
+    mov [es:MBOX_TRACK+1],al
+    inc dx
+    in al,dx
+    mov [es:MBOX_SECTOR],al
+    inc dx
+    in al,dx
+    mov [es:MBOX_SECTOR+1],al
+    jmp success
+%else
+    jmp failure
+%endif
 serial_send:
     dec dx
     mov al,[es:MBOX_DATA]

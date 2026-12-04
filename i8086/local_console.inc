@@ -88,6 +88,17 @@ local_subcall:
     jmp .copy
 .single:
     xor al,al
+%ifdef CPM3_LOADER
+    cmp bl,0x3d
+    jne .single_byte
+    mov cx,17
+.clock_zero:
+    out dx,al
+    inc dx
+    loop .clock_zero
+    jmp short .release
+.single_byte:
+%endif
     out dx,al
 .release:
     xor al,al

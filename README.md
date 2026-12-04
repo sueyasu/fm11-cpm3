@@ -24,6 +24,10 @@ Native layout supports 128 KiB through 1 MiB. Build banked images with `BANKED=1
 
 `DEVICE` reports CRT and TTY. CRT is local input/output; TTY is serial input/output at the firmware-selected baud rate (nominally 4800 bps). DEVICE supports routing but does not program the hardware baud clock. TTY supports the BIOS kernel's optional XON/XOFF mode. To restore the local console, use `DEVICE CONIN:=CRT` and `DEVICE CONOUT:=CRT` (enter commands on the currently selected console). MULTIO is advisory; the native track cache continues to handle 128-byte logical transfers for both BDOS variants.
 
+## Date and time
+
+`DATE` uses the FM-11 display subsystem 50 Hz timer. The software calendar starts at 1 January 1978 at cold boot; set the current date/time with `DATE SET`. Warm boot preserves the clock. No battery-backed RTC or host-clock synchronization is assumed. Standard CP/M 3 timestamp support is available on disks explicitly initialized for timestamps with INITDIR and SET; do not initialize valuable CP/M 2.2 disks without a backup.
+
 ## Memory information
 
 Run `MEM` at the CP/M prompt to display detected physical RAM, system type, TPA size in bytes and whole KiB, active directory hashing and CCP cache, fixed physical bank, and logical bank allocation. MEM.COM is assembled with z80asm and included in every runtime boot image. It is read-only and requires the FM-11 BIOS memory-query extension (version 1). Free denotes middle-window RAM not allocated by this BIOS, not additional TPA. Native server/cache and fixed windows are not part of the bank allocation listing.

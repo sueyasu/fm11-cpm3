@@ -6,6 +6,7 @@
         extrn @civec,@covec,@aivec,@aovec,@lovec
         extrn @adrv,@trk,@sect,@dma,@cnt,@dbnk,@cbnk
         extrn ?pmsg,?conin
+        extrn @date,@hour,@min,@sec
 
 dmabank equ 0fbf3h
 bootdrv equ 0fbf4h
@@ -57,6 +58,7 @@ dynhash equ 0
         if dynhash
         call hashinit
         endif
+        call clockinit
         lxi h,signon
         jmp ?pmsg
 initbad: di
@@ -405,7 +407,236 @@ diskio: push psw
 ?fmsync:
         mvi a,4
         jmp iocall
-?time:  ret
+; CP/M 3 TIME: C=0 read, C=FF set from SCB.
+; Subsystem 32-bit downcounter ticks at 50 Hz. Sample deltas modulo
+; 2^32, carry fractional seconds, and keep a binary calendar in common RAM.
+; No interrupt delivery to Z80 is required. Preserve all caller registers.
+clockinit:
+        mvi a,19h
+        call iocall
+        ora a
+        rnz
+        mvi a,1
+        sta clockvalid
+        lxi h,1
+        shld @date
+        xra a
+        sta @hour
+        sta @min
+        sta @sec
+        mvi c,0ffh
+        jmp ?time
+?time:  push psw
+        push b
+        push d
+        push h
+        lda clockvalid
+        ora a
+        jz timeexit
+        mov a,c
+        cpi 0ffh
+        jz timeset
+        ora a
+        jnz timeexit
+        call clocksample
+        jnz timeexit
+        ; Difference old sample - new sample, little-endian.
+        lxi h,clocknow
+        lda clockprev
+        sub m
+        sta clockwork
+        inx h
+        lda clockprev+1
+        sbb m
+        sta clockwork+1
+        inx h
+        lda clockprev+2
+        sbb m
+        sta clockwork+2
+        inx h
+        lda clockprev+3
+        sbb m
+        sta clockwork+3
+        call clockcopy
+        lda clockfrac
+        call clockadd
+        mvi c,50
+        call clockdiv
+        sta clockfrac
+        lda clocksec
+        call clockadd
+        mvi c,60
+        call clockdiv
+        sta clocksec
+        lda clockmin
+        call clockadd
+        mvi c,60
+        call clockdiv
+        sta clockmin
+        lda clockhour
+        call clockadd
+        mvi c,24
+        call clockdiv
+        sta clockhour
+        lhld clockwork
+        xchg
+        lhld clockday
+        dad d
+        shld clockday
+        shld @date
+        lda clockhour
+        call clockbcd
+        sta @hour
+        lda clockmin
+        call clockbcd
+        sta @min
+        lda clocksec
+        call clockbcd
+        sta @sec
+        jmp timeexit
+timeset:
+        call clocksample
+        jnz timeexit
+        call clockcopy
+        lhld @date
+        shld clockday
+        lda @hour
+        call clockbin
+        sta clockhour
+        lda @min
+        call clockbin
+        sta clockmin
+        lda @sec
+        call clockbin
+        sta clocksec
+        xra a
+        sta clockfrac
+timeexit:
+        pop h
+        pop d
+        pop b
+        pop psw
+        ret
+; Read snapshot from native mailbox (big-endian -> little-endian).
+clocksample:
+        mvi a,18h
+        call iocall
+        ora a
+        rnz
+        lda sectorl
+        sta clocknow
+        lda sectorh
+        sta clocknow+1
+        lda trackl
+        sta clocknow+2
+        lda trackh
+        sta clocknow+3
+        xra a
+        ret
+clockcopy:
+        lxi h,clocknow
+        lxi d,clockprev
+        mvi b,4
+clockcp:
+        mov a,m
+        stax d
+        inx h
+        inx d
+        dcr b
+        jnz clockcp
+        ret
+; Add unsigned A to a little-endian 32-bit integer.
+clockadd:
+        lxi h,clockwork
+        add m
+        mov m,a
+        mvi b,3
+clockcarry:
+        inx h
+        mov a,m
+        aci 0
+        mov m,a
+        dcr b
+        jnz clockcarry
+        ret
+; Unsigned 32-bit division in place by C (<=60), remainder A.
+clockdiv:
+        mvi b,32
+        xra a
+clockbit:
+        lxi h,clockwork
+        ora a
+        mov d,a
+        mov a,m
+        ral
+        mov m,a
+        inx h
+        mov a,m
+        ral
+        mov m,a
+        inx h
+        mov a,m
+        ral
+        mov m,a
+        inx h
+        mov a,m
+        ral
+        mov m,a
+        mov a,d
+        ral
+        cmp c
+        jc clocknext
+        sub c
+        lxi h,clockwork
+        inr m
+clocknext:
+        dcr b
+        jnz clockbit
+        ret
+clockbin:
+        mov b,a
+        ani 0fh
+        mov c,a
+        mov a,b
+        rrc
+        rrc
+        rrc
+        rrc
+        ani 0fh
+        mov b,a
+        add a
+        add a
+        add b
+        add a
+        add c
+        ret
+clockbcd:
+        mvi b,0
+clockten:
+        cpi 10
+        jc clockdigit
+        sui 10
+        inr b
+        jmp clockten
+clockdigit:
+        mov c,a
+        mov a,b
+        rlc
+        rlc
+        rlc
+        rlc
+        ora c
+        ret
+clockvalid: db 0
+clockday: dw 1
+clockhour: db 0
+clockmin: db 0
+clocksec: db 0
+clockfrac: db 0
+clockprev: ds 4
+clocknow: ds 4
+clockwork: ds 4
+
 
 ; Map CP/M logical bank to FD2F physical bank. Banks 2..15 are direct.
 ; Preserves BC, DE, HL; A is the bank number.
