@@ -34,6 +34,29 @@ def diagnostic_system():
     assert len(code) <= 128
     return header + display + high + code.ljust(128, b"\0")
 
+RAM_MAGIC = b"FM11"
+
+def stamp_ram_requirement(system, ram_kib, banked):
+    validate_system(system, banked)
+    if ram_kib not in range(128, 1025, 128):
+        raise ValueError("RAM must be 128..1024 KiB in 128 KiB steps")
+    if banked:
+        system = bytearray(system)
+        system[6:11] = RAM_MAGIC + bytes([ram_kib // 64])
+        return bytes(system)
+    return system
+
+
+def required_banks(system):
+    if len(system) < 128:
+        raise ValueError("truncated CPM3.SYS header")
+    if not system[3]:
+        return 2
+    if system[6:10] != RAM_MAGIC or system[10] not in range(2, 17, 2):
+        raise ValueError("missing or invalid FM-11 RAM requirement; regenerate CPM3.SYS")
+    return system[10]
+
+
 def validate_system(system, banked=False):
     if len(system) < 256:
         raise ValueError("truncated CPM3.SYS")
@@ -93,6 +116,7 @@ def build_image(args, p, loader, staging):
         top, pages, btop, bpages, entry = struct.unpack_from("<BBBBH", system)
         try:
             validate_system(system, args.banked)
+            required_banks(system)
         except ValueError as exc:
             p.error(str(exc))
         ccp = staging / "CCP.COM"

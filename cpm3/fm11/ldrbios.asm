@@ -46,7 +46,7 @@ bankreg equ 0fd2fh
         jmp osbank
         jmp noop
         jmp noop
-        jmp noop
+        jmp checkram
         jmp noop
         jmp noop
 
@@ -63,6 +63,9 @@ boot:   di
         sta fixedbank
         sta bankreg
         sta dmabank
+        call probebanks
+        cpi 2
+        jc stop
         xra a
         sta trackh
         sta trackl
@@ -82,6 +85,137 @@ osbank: lda fixedbank
         sta dmabank
         ret
 fixedbank: db 0
+; Probe each 64 KiB physical bank through the middle window.
+; The loader, stack and mailbox are fixed. 4000/4001 are outside native
+; server/cache storage. Keep distinct signatures in accepted banks so a
+; mirrored candidate cannot masquerade as installed RAM. Restore in reverse
+; order (including a failed candidate) before leaving the routine.
+probebanks:
+        mvi b,0
+probeone:
+        mov a,b
+        sta bankreg
+        mov l,b
+        mvi h,0
+        dad h
+        lxi d,probesave
+        dad d
+        lda 4000h
+        mov m,a
+        inx h
+        lda 4001h
+        mov m,a
+        mov a,b
+        adi 40h
+        sta 4000h
+        cma
+        sta 4001h
+        ; Verify the candidate and every previously accepted bank.
+        mvi c,0
+probecheck:
+        mov a,c
+        sta bankreg
+        adi 40h
+        mov d,a
+        lda 4000h
+        cmp d
+        jnz probefail
+        mov a,d
+        cma
+        mov d,a
+        lda 4001h
+        cmp d
+        jnz probefail
+        mov a,c
+        cmp b
+        jz probeok
+        inr c
+        jmp probecheck
+probeok:
+        inr b
+        mov a,b
+        cpi 16
+        jc probeone
+        sta ramcount
+        dcr b
+        jmp proberestore
+probefail:
+        mov a,b
+        sta ramcount
+proberestore:
+        mov a,b
+        sta bankreg
+        mov l,b
+        mvi h,0
+        dad h
+        lxi d,probesave
+        dad d
+        mov a,m
+        sta 4000h
+        inx h
+        mov a,m
+        sta 4001h
+        mov a,b
+        ora a
+        jz probedone
+        dcr b
+        jmp proberestore
+probedone:
+        lda fixedbank
+        sta bankreg
+        sta dmabank
+        lda ramcount
+        sta 0fbf2h
+        cpi 2
+        rc
+        ret
+
+; Loader header bytes 6..10 carry FM11 + required physical bank count.
+; Called before any system payload is loaded, with header at 0080h.
+checkram:
+        lda 0083h
+        ora a
+        rz
+        lxi h,0086h
+        lxi d,rammagic
+        mvi b,4
+checkmagic:
+        ldax d
+        cmp m
+        jnz ramheaderbad
+        inx d
+        inx h
+        dcr b
+        jnz checkmagic
+        mov a,m
+        cpi 2
+        jc ramheaderbad
+        cpi 17
+        jnc ramheaderbad
+        ani 1
+        jnz ramheaderbad
+        mov b,m
+        lda ramcount
+        cmp b
+        rnc
+        lxi h,ramshortmsg
+        jmp ramerror
+ramheaderbad:
+        lxi h,ramheadmsg
+ramerror:
+        mov a,m
+        ora a
+        jz stop
+        mov c,a
+        call conout
+        inx h
+        jmp ramerror
+rammagic: db 'FM11'
+ramshortmsg: db 13,10,'CPMLDR: insufficient RAM for CPM3.SYS',13,10,0
+ramheadmsg: db 13,10,'CPMLDR: missing or invalid FM-11 RAM requirement',13,10,0
+ramcount: db 0
+probesave: ds 32
+
 stop:   di
         hlt
         jmp stop

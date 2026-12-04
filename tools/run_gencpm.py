@@ -6,10 +6,10 @@ import re
 import subprocess
 import sys
 
-from mk_cpm3_loader import validate_system
+from mk_cpm3_loader import stamp_ram_requirement
 
 
-def run(directory, zxcc, timeout, banked):
+def run(directory, zxcc, timeout, banked, ram_kib=128):
     directory = directory.resolve()
     system = directory / "cpm3.sys"
     log = directory / "gencpm.log"
@@ -38,7 +38,7 @@ def run(directory, zxcc, timeout, banked):
             raise ValueError("GENCPM reported an error")
         if b"CP/M 3.0 SYSTEM GENERATION DONE" not in report.upper():
             raise ValueError("GENCPM completion message missing")
-        validate_system(system.read_bytes(), banked)
+        system.write_bytes(stamp_ram_requirement(system.read_bytes(), ram_kib, banked))
     except (OSError, ValueError, KeyboardInterrupt):
         system.unlink(missing_ok=True)
         raise
@@ -50,9 +50,10 @@ def main():
     p.add_argument("--zxcc", default="zxcc")
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--banked", action="store_true")
+    p.add_argument("--ram-kib", type=int, default=128, choices=range(128, 1025, 128))
     args = p.parse_args()
     try:
-        run(args.directory, args.zxcc, args.timeout, args.banked)
+        run(args.directory, args.zxcc, args.timeout, args.banked, args.ram_kib)
     except (OSError, ValueError) as exc:
         p.exit(1, f"GENCPM: {exc}\n")
     except KeyboardInterrupt:

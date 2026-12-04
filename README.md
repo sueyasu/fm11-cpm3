@@ -18,7 +18,7 @@ HDD images: `make boot-hdd` or `make boot8088-hdd`, with optional `HDD_MODEL=m22
 
 ### Memory requirement
 
-Native layout supports 128 KiB or more. Build banked images with BANKED=1 (default RAM_KIB=128); optional RAM_KIB=256 registers additional banks. Do not boot an image generated for more RAM than installed; automatic capacity validation is not implemented yet. Nonbanked and banked images use separate output directories.
+Native layout supports 128 KiB or more. Build banked images with BANKED=1 (default RAM_KIB=128); optional RAM_KIB=256 registers additional banks. CPMLDR probes physical banks at cold boot and rejects a banked CPM3.SYS requiring more RAM than detected. Rebuild older banked CPM3.SYS files to add the RAM requirement. RAM_KIB still specifies the GENCPM allocation at build time; larger installed RAM is not allocated dynamically. Nonbanked and banked images use separate output directories.
 
 ## RAW / D88 conversion
 

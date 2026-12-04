@@ -81,7 +81,7 @@ cpm3-bios: cpm3-loader
 	test -s $(SYS_BUILD)/$(BIOS_NAME).spr
 cpm3-system: cpm3-bios
 	rm -f $(SYS_BUILD)/cpm3.sys
-	$(PYTHON) tools/run_gencpm.py --directory $(SYS_BUILD) --zxcc "$(ZXCC)" --timeout "$(CPM_TIMEOUT)" $(BANKED_FLAG)
+	$(PYTHON) tools/run_gencpm.py --directory $(SYS_BUILD) --zxcc "$(ZXCC)" --timeout "$(CPM_TIMEOUT)" $(BANKED_FLAG) --ram-kib $(RAM_KIB)
 	test -s $(SYS_BUILD)/cpm3.sys
 boot-2d: cpm3-system
 	$(PYTHON) tools/mk_cpm3_loader.py --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(LDR_BUILD)/ipl_$(MEDIA).bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --output $(IMAGE_BUILD)

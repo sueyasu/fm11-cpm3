@@ -19,6 +19,10 @@ def main():
         if src.count(old) != 1:
             raise ValueError("unexpected CPMLDR bank load sequence")
         src = src.replace(old, old + "\tcall\tbios$pg+81\t; select OS bank for banked payload\n\tlda\tbank$len\n")
+        header = "\tcall\tread$proc\t;read the load record\n"
+        if src.count(header) != 1:
+            raise ValueError("unexpected CPMLDR header read sequence")
+        src = src.replace(header, header + "\tcall\tbios$pg+90\t; validate required RAM\n")
         (args.loader / "cpmldr.asm").write_bytes(cpm_text(src.encode("ascii")))
         return
     dst = BUILD / ("system" if args.media == "2d" else "system-" + args.media)
