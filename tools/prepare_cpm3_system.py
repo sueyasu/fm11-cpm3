@@ -45,7 +45,10 @@ def main():
         bios = (BASE / "fm11" / "fm11bios.asm").read_text().replace("bankmode equ 0", "bankmode equ 1").replace("CP/M 3 - nonbanked", "CP/M 3 - banked")
         (dst / "fm11bios.asm").write_bytes(cpm_text(bios.encode("ascii")))
         config = config.replace("BNKSWT = N", "BNKSWT = Y")
-        config += "COMBAS = C0\nNUMSEGS = 2\nMEMSEG00 = 40,80,02\nMEMSEG01 = 40,80,03\n"
+        # Bank 0 directory buffers cannot be allocated in other banks.
+        # Reserve 4000-7FFF; the observed system starts at 8B00.
+        # Leave 8000-8AFF as headroom for growth and validate the load map.
+        config += "COMBAS = C0\nNUMSEGS = 3\nMEMSEG00 = 40,40,00\nMEMSEG01 = 40,80,02\nMEMSEG02 = 40,80,03\n"
         config = re.sub(r"^(?:ODIRDRV|ODTADRV|OVLYDIR|OVLYDTA)[A-I] = .*\n", "", config, flags=re.M)
         config = re.sub(r"^(NDIRREC|NDTAREC)([A-I]) = .*", r"\1\2 = 01", config, flags=re.M)
         config += "".join(f"ALTBNKS{d} = Y\n" for d in "ABCDEFGHI")
