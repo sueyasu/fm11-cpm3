@@ -173,6 +173,7 @@ probedone:
 ; Loader header bytes 6..10 carry FM11 + required physical bank count.
 ; Called before any system payload is loaded, with header at 0080h.
 checkram:
+        call showram
         lda 0083h
         ora a
         rz
@@ -210,6 +211,54 @@ ramerror:
         call conout
         inx h
         jmp ramerror
+; Report the detected capacity after the CPMLDR sign-on (which scrolls
+; the screen), before checking the system's minimum RAM requirement.
+showram:
+        lxi h,ramprefix
+        call printz
+        lda ramcount
+        mov l,a
+        mvi h,0
+        dad h
+        lxi d,ramtable
+        dad d
+        mov e,m
+        inx h
+        mov d,m
+        xchg
+        call printz
+        lxi h,ramsuffix
+printz:
+        mov a,m
+        ora a
+        rz
+        mov c,a
+        call conout
+        inx h
+        jmp printz
+ramprefix: db 13,10,'Detected RAM: ',0
+ramsuffix: db ' KiB',13,10,0
+ramtable:
+        dw ram0,ram1,ram2,ram3,ram4,ram5,ram6,ram7
+        dw ram8,ram9,ram10,ram11,ram12,ram13,ram14,ram15,ram16
+ram0: db '0',0
+ram1: db '64',0
+ram2: db '128',0
+ram3: db '192',0
+ram4: db '256',0
+ram5: db '320',0
+ram6: db '384',0
+ram7: db '448',0
+ram8: db '512',0
+ram9: db '576',0
+ram10: db '640',0
+ram11: db '704',0
+ram12: db '768',0
+ram13: db '832',0
+ram14: db '896',0
+ram15: db '960',0
+ram16: db '1024',0
+
 rammagic: db 'FM11'
 ramshortmsg: db 13,10,'CPMLDR: insufficient RAM for CPM3.SYS',13,10,0
 ramheadmsg: db 13,10,'CPMLDR: missing or invalid FM-11 RAM requirement',13,10,0
