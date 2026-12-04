@@ -1,7 +1,13 @@
-CP/M 2.2 Copyright and License
+CP/M 3 and CP/M 2.2 Copyright and License
 =================================
 
-This distribution contains a modified CP/M 2.2 CCP/BDOS core
+This distribution contains Digital Research CP/M 3 (CP/M Plus)
+sources, prebuilt modules and utilities imported from agn453/cpm3,
+commit ee6123e8a528ce99c8c7b5295dd73e8dcad29e6b. See
+cpm3/upstream/LICENSE.html, cpm3/upstream/UPSTREAM-LICENSE and
+cpm3/import-manifest.json for retained notices and provenance.
+
+The reference baseline also contains a modified CP/M 2.2 CCP/BDOS core
 originally developed by Digital Research, Inc. The core is based on
 the reconstruction by Clark A. Calkins (February 27, 1981), adapted
 from the PC-9801 CP/M-80 project. See cpm22/cpm22_fm11.asm.

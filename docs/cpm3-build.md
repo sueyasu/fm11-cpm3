@@ -1,12 +1,14 @@
 # CP/M 3 host build environment
 
-Stage 1-A imports the core sources and prebuilt modules from agn453/cpm3 at ee6123e8a528ce99c8c7b5295dd73e8dcad29e6b. No FM-11 bootable CP/M 3 image is produced yet.
+The core sources and prebuilt modules are pinned to agn453/cpm3 commit ee6123e8a528ce99c8c7b5295dd73e8dcad29e6b. Both BIOS modes and CPU families produce bootable 2D, 2HD and HDD images.
 
 ## Ubuntu
 
 Install host dependencies:
 
-    sudo apt install build-essential git python3 autoconf automake libtool libncurses-dev
+    sudo apt install build-essential git python3 autoconf automake libtool libncurses-dev nasm z80asm
+
+Install LWTOOLS (lwasm) and asm8080 separately and put them on PATH. The Makefile accepts LWASM, ASM8080, NASM, Z80ASM and ZXCC overrides.
 
 Build ZXCC locally (no root installation required):
 
@@ -27,23 +29,28 @@ Return to fm11-cpm3. The selected CP/M tools are staged in the working directory
 
 If zxcc is not on PATH, set ZXCC to its absolute executable path.
 
-The smoke test assembles a minimal CSEG module with RMAC and links it as a PRL using LINK. It checks assembler diagnostics and verifies the PRL header and exact three-byte machine code. The legacy tools may print errors without a failing exit status; review their output. GENCPM is staged but not yet exercised, because the FM-11 BIOS and configuration are not available.
+The smoke test assembles a minimal CSEG module with RMAC and links it as a PRL using LINK. It checks assembler diagnostics and verifies the PRL header and exact three-byte machine code. The legacy tools may print errors without a failing exit status; review their output. GENCPM runs during every runtime image build, with diagnostics and load-range checks.
 
-## Optional source rebuild
+## Core source rebuild
 
     make cpm3-core
 
-This stages a separate directory (build/cpm3/core) and uses explicit core-only rules derived from upstream to rebuild bdos3.spr, bnkbdos3.spr, resbdos3.spr, cpmldr.rel and ccp.com. It requires ZXCC and a host C compiler (hexpat). The remaining standard utilities are supplied as pinned prebuilt binaries. Full source rebuild of the PL/M and PL/I utilities requires the original upstream distribution and additional tools (Thames/ISIS and PL/I); it is outside Stage 1-A.
+This stages a separate directory (build/cpm3/core) and uses explicit core-only rules derived from upstream to rebuild bdos3.spr, bnkbdos3.spr, resbdos3.spr, cpmldr.rel and ccp.com. It requires ZXCC and a host C compiler (hexpat). The remaining standard utilities are supplied as pinned prebuilt binaries. Full source rebuild of the PL/M and PL/I utilities requires the original upstream distribution and additional tools (Thames/ISIS and PL/I); it is outside the FM-11 build.
 
 Assembly sources and macro libraries are converted to CRLF in the generated working directories. The pinned imports remain byte-identical. RMAC 1.1 may merge LF-only source lines, emit diagnostics, or hang; assembly diagnostics are checked even when ZXCC returns zero.
 
 Each RMAC/MAC/LINK invocation has a default 120-second timeout and a per-target log in build/cpm3/core. Exit status 124 means timeout. GNU timeout is invoked with --foreground so that ZXCC can configure the controlling terminal without receiving SIGTTOU from job control. A stopped (T) ZXCC process is not an assembler or linker computation hang. Use `make cpm3-core CPM_TIMEOUT=300` only if the logs indicate normal progress. The core work directory is recreated on each run; save logs before retrying. The imported development tools are inputs, never rebuilt.
 
-Build outputs do not replace the pinned imported files. Compare rebuilt modules and tool diagnostics before using them. This host build procedure and smoke test require local execution; they have not yet been exercised in this repository.
+Build outputs do not replace the pinned imported files. Compare rebuilt modules and tool diagnostics before using them. Run the smoke test locally after installing or changing host tools.
 
-## Next
+## Runtime images
 
-Stage 1-B implements the FM-11 loader BIOS, links it with CPMLDR.REL, and establishes the IPL/server loader handoff. Stage 1-C adds the runtime BIOS and GENCPM configuration, generates CPM3.SYS and boots CCP.COM.
+    make test
+    make boot-2d BANKED=1
+    make boot8088-2hd BANKED=1
+    make boot-hdd BANKED=1
+
+BANKED defaults to 0. Omit RAM_KIB. Banked output goes to build/images/banked; nonbanked to build/images. For 8088 compatibility use MULTI_SECTOR=0 CONSOLE_IRQ=0. Do not run separate make processes against shared staging directories concurrently. Existing HDD images are never overwritten. See regression.md for the full matrix.
 
 ## Expected CCP/loader phase diagnostics
 

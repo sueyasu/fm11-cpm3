@@ -115,3 +115,7 @@ Use reserved BIOS vector +93 for signed FM11RAW v1 native operations 07h–0Bh. 
 ## Stage 4-C2: J: RAM disk
 
 Banked only. Eleven 2 KiB blocks in bank 2 at 6800h–BFFFh plus sixteen per bank 3..15. The 6480h–67FFh gap is left unused to align blocks. Maximum DSM=218 (438 KiB); runtime shrinks it to detected capacity. Directory 64 entries, one 2 KiB block, OFF=0, SPT=16, CKS=0, no hash. GENCPM reserves maximum allocation vector and directory buffers. Cold initialization clears the directory, WBOOT preserves it. READ/WRITE stage records through a common 128-byte buffer using LDIR twice, without native service or changing BDOS bank state. FORMAT J: clears directory via raw API v2 command 0Ch, no /S or /L. MEM v2 returns RAM disk KiB in HL. Native server unchanged.
+
+## Stage 4-D: release regression
+
+User verified Stage 4-C2 including RAM disk capacity, reads/writes, command execution, WBOOT, FORMAT and reset. Reported banked TPA decreased from 59K to 58K, accepted. Host regression target and sequential release build matrix added. See regression.md for remaining final validation; physical hardware not yet verified. No BIOS or native runtime changes in this step.

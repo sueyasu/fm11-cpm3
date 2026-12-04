@@ -1,14 +1,10 @@
 # CP/M Plus for Fujitsu FM-11
 
-Development port of Digital Research CP/M 3 (CP/M Plus) for the Fujitsu FM-11.
+Digital Research CP/M 3 (CP/M Plus) port for the Fujitsu FM-11, supporting 6809+Z80 and 8088+Z80. V20 is not supported.
 
-Targets: 6809+Z80 and 8088+Z80 only. V20 is not supported. The initial goal is a nonbanked system followed by a banked system using the FD2F middle 32 KiB window. The nonbanked 6809+Z80 2D/2HD system has been boot-tested; 8088+Z80 support is implemented and awaiting verification.
+Both nonbanked and banked systems support 2D, 2HD and MDC HDD boot media, local and serial consoles, date/time and file timestamps. Banked systems automatically detect installed RAM and use additional banks for directory hashing, CCP caching and J: RAM disk. These features have been exercised on the FM-11 emulator; physical hardware validation remains outstanding.
 
-The hardware foundation is imported from [fm11-cpm80 v0.2](https://github.com/sueyasu/fm11-cpm80/tree/v0.2) (commit 0da6a12371cb3df8b57658ca438a46b742d5febc). The old CP/M 2.2 core, BIOS and Makefile.cpm22-reference are reference material, not the new OS. Existing CP/M 2.2 docs and tests do not describe verified CP/M 3 behavior.
-
-Stage 1-A: pinned CP/M 3 core sources, prebuilt modules and host tools imported from agn453/cpm3. Run `make check` and `make prepare`; see [host build instructions](docs/cpm3-build.md) for ZXCC and the core build.
-
-See [porting plan](docs/cpm3-porting.md) and [CP/M 3 source integration](cpm3/README.md). Original FM-11 code is under MIT; see LICENSE, LICENSE.CPM and cpm3/upstream/LICENSE.html for CP/M material.
+The native hardware foundation comes from [fm11-cpm80 v0.2](https://github.com/sueyasu/fm11-cpm80/tree/v0.2). The CP/M 2.2 sources and Makefile.cpm22-reference remain reference material. See [build instructions](docs/cpm3-build.md), [hardware layout](docs/hardware.md), [regression checklist](docs/regression.md), and [source integration](cpm3/README.md). FM-11-specific code is MIT-licensed; CP/M components have separate terms (LICENSE.CPM and cpm3/upstream/LICENSE.html).
 
 ## Boot images
 
@@ -38,7 +34,11 @@ Banked systems with at least 256 KiB expose J: automatically. Capacity is 54–4
 
 ## Memory information
 
-Run `MEM` at the CP/M prompt to display detected physical RAM, system type, TPA size in bytes and whole KiB, active directory hashing and CCP cache, fixed physical bank, and logical bank allocation. MEM.COM is assembled with z80asm and included in every runtime boot image. It is read-only and requires the FM-11 BIOS memory-query extension (version 1). Free denotes middle-window RAM not allocated by this BIOS, not additional TPA. Native server/cache and fixed windows are not part of the bank allocation listing.
+Run `MEM` at the CP/M prompt to display detected physical RAM, system type, TPA size in bytes and whole KiB, active directory hashing and CCP cache, fixed physical bank, RAM disk capacity, and logical bank allocation. MEM.COM is assembled with z80asm and included in every runtime boot image. It is read-only and requires the FM-11 BIOS memory-query extension (version 2). Free denotes middle-window RAM not allocated by this BIOS, not additional TPA. Native server/cache and fixed windows are not part of the bank allocation listing.
+
+## Regression tests
+
+Run `make test` for host-only checks, and `make release-builds` for the twelve standard boot images (two CPU families, two BIOS modes, three media). Build sequentially; move existing HDD images aside first. See [regression checklist](docs/regression.md) for emulator tests and compatibility builds.
 
 ## RAW / D88 conversion
 

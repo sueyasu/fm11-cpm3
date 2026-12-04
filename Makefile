@@ -142,3 +142,20 @@ banktest:
 	$(Z80ASM) -o build/cpm3/tests/BANKTEST.COM tests/banktest.asm
 	$(Z80ASM) -o build/cpm3/tests/MOVETEST.COM tests/movetest.asm
 	$(Z80ASM) -o build/cpm3/tests/BANKWRITE.COM tests/bankwrite.asm
+
+# Host regressions do not require ROMs, ZXCC or native assemblers.
+.PHONY: test release-builds
+test: check
+	$(PYTHON) tests/test_cpm3_text.py
+	$(PYTHON) tests/test_ram_requirement.py
+	$(PYTHON) tests/test_raw2d88.py
+	$(PYTHON) tests/test_runtime_layout.py
+
+# Sequential builds share staging directories. Existing HDD images are
+# deliberately protected; move them aside before running this target.
+release-builds: test
+	@set -e; for bank in 0 1; do \
+	  for target in boot-2d boot-2hd boot-hdd boot8088-2d boot8088-2hd boot8088-hdd; do \
+	    $(MAKE) $$target BANKED=$$bank MULTI_SECTOR=1 CONSOLE_IRQ=1; \
+	  done; \
+	done
