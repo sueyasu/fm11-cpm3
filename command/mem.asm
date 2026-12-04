@@ -40,6 +40,7 @@ sigloop:
         djnz sigloop
         call query
         ld (flags),a
+        ld (ramkib),hl
         ld a,b
         cp 2
         jp c,unsupported
@@ -104,6 +105,12 @@ sysprint:
         ld a,(flags)
         and 4
         call enabled
+        ld de,ramdiskmsg
+        call puts
+        ld hl,(ramkib)
+        call decimal
+        ld de,kib
+        call puts
         ld de,fixedmsg
         call puts
         ld a,(fixed)
@@ -136,6 +143,15 @@ nohashmap:
         ld de,ccpmap
         call puts
 noccpmap:
+        ld hl,(ramkib)
+        ld a,h
+        or l
+        jr z,norammap
+        ld de,rammap
+        call puts
+        ld a,3
+        jr extra
+norammap:
         ld a,(flags)
         and 6
         ld de,freeall
@@ -172,6 +188,12 @@ exloop:
         ld h,0
         call decimal
         ld de,extraentry
+        ld hl,(ramkib)
+        ld a,h
+        or l
+        jr z,extraout
+        ld de,extraRAM
+extraout:
         call puts
         ld hl,nextbank
         inc (hl)
@@ -242,7 +264,11 @@ putc:
         pop bc
         pop hl
         ret
-signature: db "FM11MEM",1
+signature: db "FM11MEM",2
+ramkib: dw 0
+ramdiskmsg: db "RAM disk J:    : $"
+rammap: db "2     6480-67FF  Free",13,10,"2     6800-BFFF  RAM disk",13,10,"$"
+extraRAM: db "     4000-BFFF  RAM disk",13,10,"$"
 flags: db 0
 banks: db 0
 fixed: db 0
@@ -274,6 +300,6 @@ freeccp: db "2     4000-57FF  Free",13,10,"$"
 nonmap0: db "0     4000-BFFF  TPA / system",13,10,"$"
 nonmap1: db "1     4000-BFFF  Unallocated",13,10,"$"
 extraentry: db "     4000-BFFF  Free",13,10,"$"
-errmsg: db 13,10,"MEM requires an FM-11 CP/M 3 BIOS with memory query v1.",13,10,"$"
+errmsg: db 13,10,"MEM requires an FM-11 CP/M 3 BIOS with memory query v2.",13,10,"$"
         ds 128
 stacktop:

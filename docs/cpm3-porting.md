@@ -111,3 +111,7 @@ TIME uses SCB @DATE/@HOUR/@MIN/@SEC, C=0 read and C=FF set, preserving caller re
 ## Stage 4-C: FORMAT
 
 Use reserved BIOS vector +93 for signed FM11RAW v1 native operations 07h–0Bh. Reuse physical format and reserved-track installer; replace CP/M 2.2 system signature with CPMLDR 31h. /S also reads both source files before destroying target, then resets BDOS and copies CPM3.SYS and CCP.COM in user zero using 128-byte records. Cold BIOS sets SCB CCP drive at offset 13h from BOOTDRV to allow cross-media boot. FORMAT checks TPA workspace, refuses current/boot disk, verifies reserved writes, and is included in all runtime images. Structural test only; runtime validation on disposable media required.
+
+## Stage 4-C2: J: RAM disk
+
+Banked only. Eleven 2 KiB blocks in bank 2 at 6800h–BFFFh plus sixteen per bank 3..15. The 6480h–67FFh gap is left unused to align blocks. Maximum DSM=218 (438 KiB); runtime shrinks it to detected capacity. Directory 64 entries, one 2 KiB block, OFF=0, SPT=16, CKS=0, no hash. GENCPM reserves maximum allocation vector and directory buffers. Cold initialization clears the directory, WBOOT preserves it. READ/WRITE stage records through a common 128-byte buffer using LDIR twice, without native service or changing BDOS bank state. FORMAT J: clears directory via raw API v2 command 0Ch, no /S or /L. MEM v2 returns RAM disk KiB in HL. Native server unchanged.

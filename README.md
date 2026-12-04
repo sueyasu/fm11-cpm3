@@ -24,6 +24,10 @@ Native layout supports 128 KiB through 1 MiB. Build banked images with `BANKED=1
 
 `DEVICE` reports CRT and TTY. CRT is local input/output; TTY is serial input/output at the firmware-selected baud rate (nominally 4800 bps). DEVICE supports routing but does not program the hardware baud clock. TTY supports the BIOS kernel's optional XON/XOFF mode. To restore the local console, use `DEVICE CONIN:=CRT` and `DEVICE CONOUT:=CRT` (enter commands on the currently selected console). MULTIO is advisory; the native track cache continues to handle 128-byte logical transfers for both BDOS variants.
 
+## RAM disk
+
+Banked systems with at least 256 KiB expose J: automatically. Capacity is 54–438 KiB before the 2 KiB directory reservation. Data survives warm boot but not cold boot or reset. `FORMAT J:` empties the directory (not a secure erase); `/S` and `/L` are not supported on J:. `MEM` reports its allocation and `SHOW J:` reports filesystem space.
+
 ## FORMAT
 
 `FORMAT B:` (2D), `FORMAT F:` (2HD), `FORMAT I:` (HDD initialization) and `/L` (floppy only) are supported. `/S` additionally installs the matching IPL, native server, CPMLDR, CPM3.SYS and CCP.COM from the boot disk. The target must not be the boot/current drive. Use disposable media and confirm destructive operations. Utilities are not copied. Builds require asm8080 for FORMAT.COM in addition to z80asm; see docs/FORMAT.md.

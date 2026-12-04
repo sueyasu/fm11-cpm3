@@ -43,7 +43,7 @@ DRIVELETTER MOV A,B
         JC USAGE
         MOV A,M
         SUI 'A'
-        CPI 9
+        CPI 10
         JNC USAGE
         MOV C,A
         INX H
@@ -92,10 +92,16 @@ PARSED  LDA TARGET
         JZ UNSAFE
         LDA TARGET
         CPI 8
-        JNZ FINDAPI
+        JC FINDAPI
         LDA MODE
         CPI 2
         JZ USAGE
+        LDA TARGET
+        CPI 9
+        JNZ FINDAPI
+        LDA MODE
+        ORA A
+        JNZ USAGE
 FINDAPI LHLD 0001H
         LXI D,5AH
         DAD D
@@ -136,6 +142,8 @@ SIGLOOP LDAX D
         STA CPUTYPE
         LDA TARGET
         STA IODRV
+        CPI 9
+        JZ ASKFORMAT
         LXI H,0
         SHLD TRK
         CALL GEOMETRY
@@ -144,7 +152,7 @@ SIGLOOP LDAX D
         STA TGTHEAD
         LHLD TOTAL
         SHLD TGTTOTAL
-        LXI D,MSGWARN
+ASKFORMAT LXI D,MSGWARN
         CALL PRINT
         LDA TARGET
         ADI 'A'
@@ -161,6 +169,22 @@ SIGLOOP LDAX D
         JNZ CANCEL
 CONFIRMED LXI D,MSGNL
         CALL PRINT
+        LDA TARGET
+        CPI 9
+        JNZ NORMALFMT
+        MVI C,48
+        MVI E,0
+        CALL 5
+        ORA A
+        JNZ FAIL
+        MVI A,9
+        STA 0FBF8H
+        MVI A,0CH
+        CALL APIENTRY
+        ORA A
+        JNZ FAIL
+        JMP FINISH
+NORMALFMT
         LDA MODE
         CPI 1
         JNZ DESTROY
@@ -905,9 +929,9 @@ CCPNAME DB 'CCP     COM'
 SRCFCB DS 36
 DSTFCB DS 36
 
-APISIG DB 'FM11RAW',1
+APISIG DB 'FM11RAW',2
 MSGTITLE DB 'FM-11 CP/M 3 FORMAT',13,10,24H
-MSGUSAGE DB 'Usage: FORMAT A:..I: or FORMAT HDD [/S|/L]',13,10
+MSGUSAGE DB 'Usage: FORMAT A:..J: or FORMAT HDD [/S|/L]',13,10
         DB '/S bootable, /L physical only (FDD)',13,10,24H
 MSGUNSAFE DB 'Cannot format boot or current drive',13,10,24H
 MSGAPI DB 'FM-11 physical disk BIOS API required',13,10,24H

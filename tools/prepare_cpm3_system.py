@@ -76,7 +76,8 @@ def main():
         config += "COMBAS = C0\nNUMSEGS = 1\nMEMSEG00 = 40,40,00\n"
         config = re.sub(r"^(?:ODIRDRV|ODTADRV|OVLYDIR|OVLYDTA)[A-I] = .*\n", "", config, flags=re.M)
         config = re.sub(r"^(NDIRREC|NDTAREC)([A-I]) = .*", r"\1\2 = 01", config, flags=re.M)
-        config += "".join(f"ALTBNKS{d} = N\n" for d in "ABCDEFGHI")
+        config += "HASHDRVJ = N\nNDIRRECJ = 01\nNDTARECJ = 01\n"
+        config += "".join(f"ALTBNKS{d} = N\n" for d in "ABCDEFGHIJ")
     (dst / "gencpm.dat").write_bytes(cpm_text(config.encode("ascii")))
     for name in ("rmac.com", "link.com", "gencpm.com"):
         shutil.copyfile(BASE/"dist"/name, dst/name)

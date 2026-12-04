@@ -210,7 +210,7 @@ savedrv: db 0
 ; No bank switching or disk I/O. Callable from the TPA.
 ?meminfo:
         jmp memquery
-        db 'FM11MEM',1
+        db 'FM11MEM',2
 memquery:
         mvi b,bankmode
         if dynhash
@@ -236,6 +236,12 @@ memnoccp:
         lda 0fbf2h
         mov d,b
         mov b,a
+        lxi h,0
+        if dynhash
+        lda ramblocks
+        mov l,a
+        dad h
+        endif
         mov a,d
         ret
 
@@ -244,8 +250,17 @@ memnoccp:
 ; Caller must have no pending BDOS writes and use a TPA-only buffer.
 ?rawapi:
         jmp rawentry
-        db 'FM11RAW',1
+        db 'FM11RAW',2
 rawentry:
+        if dynhash
+        cpi 0ch
+        jnz rawnative
+        lda drive
+        cpi 9
+        jnz rawbad
+        jmp ramclear
+rawnative:
+        endif
         cpi 7
         jc rawbad
         cpi 0ch
@@ -775,12 +790,180 @@ hashtable:
         dw dphe+22,dphf+22,dphg+22,dphh+22,dphi+22
         endif
 
+; J: uses eleven 2 KiB blocks at bank 2:6800-BFFF, then sixteen
+; blocks per additional bank. GENCPM reserves metadata for max DSM=218.
+; Only cold initialization or explicit FORMAT clears the directory.
+        if dynhash
+raminit:
+        lda 0fbf2h
+        cpi 3
+        jc ramhide
+        sui 3
+        add a
+        add a
+        add a
+        add a
+        adi 11
+        sta ramblocks
+        dcr a
+        sta dpbram+5
+        jmp ramclear
+ramhide:
+        lxi h,0
+        shld @dtbl+18
+        ret
+ramclear:
+        lda ramblocks
+        ora a
+        jz rawbad
+        mvi a,2
+        sta bankreg
+        lxi h,6800h
+        mvi m,0e5h
+        lxi d,6800h
+        lxi h,6801h
+        lxi b,07ffh
+        call movesame
+        lda @cbnk
+        call ?bank
+        xra a
+        ret
+
+ramread:
+        xra a
+        jmp ramio
+ramwrite:
+        mvi a,1
+ramio:
+        sta ramwr
+        lhld @trk
+        mov a,h
+        ora a
+        jnz rawbad
+        lda ramblocks
+        cmp l
+        jz rawbad
+        jc rawbad
+        mov a,l
+        cpi 11
+        jc ramfirst
+        sui 11
+        mov b,a
+        ani 0fh
+        mov l,a
+        mov a,b
+        rrc
+        rrc
+        rrc
+        rrc
+        ani 0fh
+        adi 3
+        mov b,a
+        mov a,l
+        adi 8
+        jmp ramaddr
+ramfirst:
+        mvi b,2
+        adi 13
+ramaddr:
+        ; A = high address / 8 (08h..17h), B = RAM bank.
+        sta ramhi
+        mov a,b
+        sta rambank
+        lhld @sect
+        mov a,h
+        ora a
+        jnz rawbad
+        mov a,l
+        cpi 16
+        jnc rawbad
+        ; sector*128: rotate bit 0 into low byte, add sector/2 to high.
+        mov a,l
+        rrc
+        mov l,a
+        ani 7fh
+        mov h,a
+        lda ramhi
+        add a
+        add a
+        add a
+        add h
+        mov h,a
+        mov a,l
+        ani 80h
+        mov l,a
+        shld ramadr
+        ; DMA and execution bank are separate. Stage through common RAM
+        ; using LDIR, so even a record crossing a fixed/window boundary works.
+        lhld @dma
+        mov a,h
+        cpi 0fbh
+        jc ramdmaok
+        jnz rawbad
+        mov a,l
+        cpi 74h
+        jnc rawbad
+ramdmaok:
+        shld ramdadr
+        lda @dbnk
+        call physbank
+        sta ramdma
+        lda ramwr
+        ora a
+        jnz ramput
+        lda rambank
+        sta bankreg
+        lhld ramadr
+        xchg
+        lxi h,rambuf
+        lxi b,128
+        call movesame
+        lda ramdma
+        sta bankreg
+        lhld ramdadr
+        lxi d,rambuf
+        lxi b,128
+        call movesame
+        jmp ramdone
+ramput:
+        lda ramdma
+        sta bankreg
+        lhld ramdadr
+        xchg
+        lxi h,rambuf
+        lxi b,128
+        call movesame
+        lda rambank
+        sta bankreg
+        lhld ramadr
+        lxi d,rambuf
+        lxi b,128
+        call movesame
+ramdone:
+        lda @cbnk
+        call ?bank
+        xra a
+        ret
+ramblocks: db 0
+ramwr: db 0
+ramhi: db 0
+rambank: db 0
+ramdma: db 0
+ramadr: dw 0
+ramdadr: dw 0
+rambuf: ds 128
+        endif
+
 ; GENCPM fills the allocation/checksum vectors and buffer pointers.
 ; FFFFh explicitly disables hashing. Zero is a valid hash address,
 ; not a sentinel, and would allow the BDOS to overwrite page zero.
 ; XDPH prefix is write/read/login/init, relative drive, type.
 @dtbl:  dw dpha,dphb,dphc,dphd,dphe,dphf,dphg,dphh
+        if dynhash
+        dw dphi,dphj,0,0,0,0,0,0
+        else
         dw dphi,0,0,0,0,0,0,0
+        endif
         dw diskwrite,diskread,disklogin,diskinit
         db 0,0
 dpha:   dw 0
@@ -835,6 +1018,20 @@ dphi:   dw 0
         db 0,0,0,0,0,0,0,0,0,0
         dw dpbhdd,0,0fffeh,0fffeh,0fffeh,0ffffh
         db 0
+        if dynhash
+        dw ramwrite,ramread,disklogin,raminit
+        db 9,0
+dphj:   dw 0
+        db 0,0,0,0,0,0,0,0,0,0
+        dw dpbram,0,0fffeh,0fffeh,0fffeh,0ffffh
+        db 0
+dpbram: dw 16
+        db 4,15,1
+        dw 218,63
+        db 80h,0
+        dw 0,0
+        db 0,0
+        endif
 dpbhdd: dw 64
         db 7,127,7
         dw 4102,511
