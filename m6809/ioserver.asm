@@ -121,8 +121,10 @@ ServiceLoop
         lbeq     ServiceRead
         cmpb    #MBCMD_WRITE
         lbeq     ServiceWrite
+        ifndef  CPM3_LOADER
         cmpb    #MBCMD_WBOOT
         lbeq    ServiceWBoot
+        endc
         cmpb    #MBCMD_CACHE_SYNC
         lbeq    ServiceCacheSync
         cmpb    #MBCMD_CACHE_RESET
@@ -148,8 +150,10 @@ ServiceNotRaw
         lbeq    ServiceSerialOut
         cmpb    #MBCMD_SERIAL_LISTST
         lbeq    ServiceSerialListSt
+        ifndef  CPM3_LOADER
         cmpb    #MBCMD_SERIAL_MIRROR
         lbeq    ServiceSerialMirror
+        endc
         ifdef CPM3_LOADER
         cmpb    #$18
         beq     ServiceClockRead
@@ -246,10 +250,8 @@ ServiceCacheOK
         clr     MBOX_STATUS
         bra     ServiceDone
 
+        ifndef  CPM3_LOADER
 ServiceWBoot
-        ifdef   CPM3_LOADER
-        lbra    ServiceBad      * Never reload CP/M 2.2 on a CP/M 3 request
-        else
         lbsr    CacheReset
         lbcs    ServiceBad
         lbsr    WarmBootReload
@@ -365,6 +367,7 @@ SerialSend
 
 * UC1 mirroring must not hang the local console if USART TXRDY stays low.
 * The loop count is retained, but the wall-clock timeout is CPU-dependent.
+        ifndef  CPM3_LOADER
 ServiceSerialMirror
         ldx     #SER_MIRROR_WAIT
 SerialMirrorWait
@@ -374,6 +377,7 @@ SerialMirrorWait
         leax    -1,x
         bne     SerialMirrorWait
         lbra    ServiceBad
+        endc
 
 * Send A through Display Sub System CHARACTER OUT ($12).  FD05 bit 7 controls
 * the subsystem while bit 0 remains clear so the 6809 retains the machine.
