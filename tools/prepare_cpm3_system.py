@@ -35,13 +35,21 @@ def main():
         raise ValueError("unexpected BIOS reserved vectors")
     src = src.replace(reserved, "\tjmp ?meminfo\t; FM-11 memory query", 1)
     src = src.replace("\textrn ?bank\t", "\textrn ?meminfo\n\textrn ?bank\t", 1)
+    # Mask unsupported devices before scanning the two-entry CHRTBL.
+    # MULTIO is advisory: the BDOS still issues each READ/WRITE.
     replacements = [
         (r"^banked[ \t]+equ[ \t]+true[ \t]*$", "banked equ true" if args.banked else "banked equ false"),
         (r"^[ \t]*maclib[ \t]+modebaud[^\n]*$", "mb$xonxoff equ 10h"),
         (r"^flush:[ \t]*\n[ \t]*xra[ \t]+a[ \t]*![ \t]*ret[^\n]*$", "flush:\n\tjmp ?fmsync"),
         (r"^[ \t]*extrn[ \t]+\?time[ \t]*;[ \t]*signal time operation[ \t]*$", "\textrn ?time,?fmsync"),
-        (r"^in\$scan:[ \t]*\n[ \t]*push[ \t]+h[^\n]*$", "in$scan:\n\tmov a,l ! ora a ! jnz in$multi\n\tmov a,h ! cpi 80h ! jz in$crt\n\tcpi 40h ! jz in$tty\n\tjmp in$multi\nin$crt: mvi b,0 ! jmp ?ci\nin$tty: mvi b,1 ! jmp ?ci\nin$multi:\n\tpush h"),
+        (r"^in\$scan:[ \t]*\n[ \t]*push[ \t]+h[^\n]*$", "in$scan:\n\tmov a,h ! ani 0c0h ! mov h,a ! mvi l,0\n\tmvi a,1ah ! rz\n\tmov a,h ! cpi 80h ! jz in$crt\n\tcpi 40h ! jz in$tty\n\tjmp in$multi\nin$crt: mvi b,0 ! jmp ?ci\nin$tty: mvi b,1 ! jmp ?ci\nin$multi:\n\tpush h"),
     ]
+    replacements.extend([
+        (r"^multio:[ \t]*\n[ \t]*sta @cnt ! ret[^\n]*$", "multio:\n\tmov a,c ! sta @cnt ! xra a ! ret"),
+        (r"^out\$scan:[ \t]*\n", "out$scan:\n\tmov a,h ! ani 0c0h ! mov h,a ! mvi l,0\n\trz\n"),
+        (r"^ost\$scan:[ \t]*\n", "ost$scan:\n\tmov a,h ! ani 0c0h ! mov h,a ! mvi l,0\n"),
+        (r"^ist\$scan:[ \t]*\n", "ist$scan:\n\tmov a,h ! ani 0c0h ! mov h,a ! mvi l,0\n\trz\n"),
+    ])
     for pattern, new in replacements:
         src, count = re.subn(pattern, lambda match: new, src, flags=re.MULTILINE)
         if count != 1:

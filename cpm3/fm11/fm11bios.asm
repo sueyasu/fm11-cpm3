@@ -243,8 +243,31 @@ iocall: sta cmd
         nop
         lda status
         ret
-?cinit: ret
+; CRT and TTY use fixed hardware settings. DEVICE must not advertise
+; software-selectable baud rates. Reinitialization restores the fixed
+; characteristics, without resetting an active serial connection.
+?cinit: mov a,c
+        cpi 2
+        rnc
+        ora a
+        jnz cinittty
+        mvi a,3
+        sta @ctbl+6
+        xra a
+        sta @ctbl+7
+        ret
+cinittty:
+        lda @ctbl+14
+        ani 10h
+        ori 0bh
+        sta @ctbl+14
+        mvi a,12
+        sta @ctbl+15
+        xra a
+        ret
 ?ci:    mov a,b
+        cpi 2
+        jnc zero
         ora a
         mvi a,11h
         jz ci0
@@ -255,6 +278,8 @@ ci0:    call iocall
         lda data
         ret
 ?cist:  mov a,b
+        cpi 2
+        jnc zero
         ora a
         mvi a,10h
         jz cist0
@@ -264,7 +289,10 @@ cist0:  call iocall
         jnz zero
         lda data
         ret
-?co:    mov a,c
+?co:    mov a,b
+        cpi 2
+        jnc zero
+        mov a,c
         sta data
         mov a,b
         ora a
@@ -273,6 +301,8 @@ cist0:  call iocall
         mvi a,15h
         jmp iocall
 ?cost:  mov a,b
+        cpi 2
+        jnc zero
         ora a
         mvi a,0ffh
         rz
@@ -285,12 +315,12 @@ cist0:  call iocall
 zero:   xra a
         ret
 @ctbl:  db 'CRT   ',3,0
-        db 'TTY   ',7,12
+        db 'TTY   ',0bh,12
         db 0
 
-; Nonbanked 128-byte logical sector I/O. Native cache supplies the
-; physical 256-byte deblocking. The nonbanked BDOS splits multi-record
-; calls into individual logical records.
+; Both BDOS variants issue one READ/WRITE per physical record, even
+; after MULTIO. Expose 128-byte records and retain native deblocking.
+; MULTIO is a hint, not an instruction to transfer N records at once.
 hddinit:
         call hddgeo
         rz
