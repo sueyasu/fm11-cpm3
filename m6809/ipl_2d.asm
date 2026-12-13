@@ -122,8 +122,10 @@ init_mmr            sta       ,x+
                     ora       #FM11_MMR_ENABLE
                     sta       >FM11_MMR_CTRL
 
-* A identifies the controller family used for boot to the common I/O server.
-                    clra
+* A is the logical boot drive (0..3 for 2D).
+                    lda       >$FD23
+                    coma
+                    anda      #3
                     jmp       IOSERVER_BASE
 
 * D=byte count, X=bank-relative destination. One command per side.

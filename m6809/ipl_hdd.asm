@@ -68,7 +68,7 @@ initmmr sta     ,x+
         lda     MMR_CTRL
         ora     #MMR_ENABLE
         sta     MMR_CTRL
-        lda     #2
+        lda     #8              * logical boot drive I:
         jmp     $D000
 fail    clr     DMA2_MODE
 stop    bra     stop

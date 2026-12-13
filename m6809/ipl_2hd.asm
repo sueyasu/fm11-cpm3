@@ -12,7 +12,7 @@
 *
 * The image is loaded into private physical RAM $12000-$137FF, then the
 * IPL establishes the 8 KiB logical resident window at $D000-$EFFF and
-* enters the I/O server with A=BOOT_2HD.
+* enters the I/O server with A=4..7 (logical boot drive).
 ********************************************************************
 
                     include   "fm11.inc"
@@ -28,7 +28,6 @@ NORMAL_SECTOR_SIZE  equ       256
 
 MBOX_LEN            equ       10
 IOSERVER_BASE       equ       $D000
-BOOT_2HD            equ       $01
 
 start               bra       main
                     fcb       0,0,0,0,0,0,0,0,0,0,0
@@ -97,8 +96,11 @@ init_mmr            sta       ,x+
                     ora       #MMR_ENABLE
                     sta       >MMR_CTRL
 
-* A tells the common resident service which controller family booted us.
-                    lda       #BOOT_2HD
+* A is the logical boot drive (4..7 for 2HD).
+                    lda       >$FD23
+                    coma
+                    anda      #3
+                    ora       #4
                     jmp       IOSERVER_BASE
 
 * D=byte count, X=bank-relative destination. One command per side.

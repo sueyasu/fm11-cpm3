@@ -15,6 +15,9 @@ for medium, port in (("2d", "fm11_fdc_drive"), ("2hd", "stdfdc_drive")):
     assert re.search(r"lda\s+>\$fd23\s+coma\s+anda\s+#3\s+" +
                      (r"ora\s+#\$80\s+" if medium == "2d" else "") +
                      r"sta\s+>" + port, src)
+    assert re.search(r"lda\s+>\$fd23\s+coma\s+anda\s+#3\s+" +
+                     (r"ora\s+#4\s+" if medium == "2hd" else "") +
+                     r"jmp\s+ioserver_base", src)
     src = read(f"i8086/ipl_{medium}.asm")
     assert "mov dx,0xfd23\n    in al,dx\n    not al\n    and al,3\n    mov [cs:boot_unit],al" in src
     assert "mov dx,fdc_side+1\n    mov al,[cs:boot_unit]" in src
@@ -23,10 +26,10 @@ for medium, port in (("2d", "fm11_fdc_drive"), ("2hd", "stdfdc_drive")):
     assert ("or al,4" in loaded) == (medium == "2hd")
 
 native = read("m6809/ioserver.asm")
-assert re.search(r"sta\s+boottype.*?lsla\s+lsla\s+sta\s+bootdrv.*?"
-                 r"cmpa\s+#8\s+beq\s+bootdriveready\s+lda\s+>\$fd23\s+"
-                 r"coma\s+anda\s+#3\s+ora\s+bootdrv\s+sta\s+bootdrv",
-                 native, re.S)
+assert re.search(r"sta\s+bootdrv\s+clr\s+hddready\s+clr\s+hddraw\s+"
+                 r"lsra\s+lsra\s+sta\s+boottype", native)
+assert re.search(r"lda\s+#8[^\n]*\n\s+jmp\s+\$d000",
+                 read("m6809/ipl_hdd.asm"))
 assert re.search(r"initbootsystemread\s+lda\s+bootdrv\s+sta\s+mbox_drive", native)
 native = read("i8086/ioserver.asm")
 assert "mov [boot_drive],al\n    mov [es:bootdrv],al" in native

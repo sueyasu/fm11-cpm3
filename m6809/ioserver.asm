@@ -6,8 +6,8 @@
 * $E000-$EFFF maps to physical $13000-$13FFF. The image including
 * workspace may occupy D000-E7FF; E800-EFFF is reserved for the stack.
 *
-* A on entry identifies the boot floppy family: 0=2D Mini FDC, 1=2HD
-* Standard FDC.  A:-D: always map to 2D and E:-H: to 2HD.
+* A on entry is the logical boot drive (0..8), as on 8088.
+* A:-D: map to 2D, E:-H: to 2HD, I: to HDD.
 
         include "fm11.inc"
 
@@ -42,22 +42,12 @@ IOSERVER_STACK_TOP equ $F000
 IoServerStart
         orcc    #$50
         lds     #IOSERVER_STACK_TOP
-        sta     BOOTTYPE
+        sta     BOOTDRV
         clr     HddReady
         clr     HddRaw
-        lsla
-        lsla
-        sta     BOOTDRV
-* The IPL passes the media family, not a unit. Keep that ABI and
-* decode the same active-low DIP bits for the native cold loader.
-        cmpa    #8
-        beq     BootDriveReady
-        lda     >$FD23
-        coma
-        anda    #3
-        ora     BOOTDRV
-        sta     BOOTDRV
-BootDriveReady
+        lsra
+        lsra
+        sta     BOOTTYPE
         clr     MBOX_DMA_BANK
         clr     MBOX_CMD
         clr     MBOX_STATUS

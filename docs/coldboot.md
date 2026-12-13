@@ -60,7 +60,7 @@ $F200-$F5FF   BIOS slot
 $F600-$F800   HDD ALV (513 bytes)
 $F801-$F95F   remaining space / BIOS stack (SP=F960)
 $F970-$FBE7   DIRBUF / CSV / ALV workspace
-$FBF4         logical boot drive (0=A, 4=E, 8=I)
+$FBF4         logical boot drive (0..8 = A:..I:)
 $FBF5         boot type (0=2D, 1=2HD, 2=HDD)
 $FBF6-$FBFF   shared mailbox
 $FC00-$FFFF   memory-mapped I/O
@@ -93,7 +93,7 @@ $F9F0-$FAEF   CSV0-CSV7
 $FAF0-$FBE7   ALV0-ALV7
 $FBE8-$FBF3   reserved / free
 $F600-$F800   HDD ALV (outside the floppy CSV/ALV range)
-$FBF4         boot drive (0=A, 4=E, 8=I)
+$FBF4         boot drive (0..8 = A:..I:)
 $FBF5         boot type (0=2D, 1=2HD, 2=HDD)
 $FBF6-$FBFF   mailbox
 ```
