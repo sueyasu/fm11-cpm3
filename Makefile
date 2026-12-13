@@ -150,6 +150,7 @@ test: check
 	$(PYTHON) tests/test_ram_requirement.py
 	$(PYTHON) tests/test_raw2d88.py
 	$(PYTHON) tests/test_runtime_layout.py
+	$(PYTHON) tests/test_boot_drive.py
 
 # Sequential builds share staging directories. Existing HDD images are
 # deliberately protected; move them aside before running this target.

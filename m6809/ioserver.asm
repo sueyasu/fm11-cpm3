@@ -48,6 +48,16 @@ IoServerStart
         lsla
         lsla
         sta     BOOTDRV
+* The IPL passes the media family, not a unit. Keep that ABI and
+* decode the same active-low DIP bits for the native cold loader.
+        cmpa    #8
+        beq     BootDriveReady
+        lda     >$FD23
+        coma
+        anda    #3
+        ora     BOOTDRV
+        sta     BOOTDRV
+BootDriveReady
         clr     MBOX_DMA_BANK
         clr     MBOX_CMD
         clr     MBOX_STATUS

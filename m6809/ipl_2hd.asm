@@ -37,7 +37,10 @@ main                orcc      #$50
                     lds       #STAGE1_STACK
 
 * Explicitly home the boot drive before loading cylinder zero.
-                    clr       >STDFDC_DRIVE
+                    lda       >$FD23
+                    coma
+                    anda      #3
+                    sta       >STDFDC_DRIVE
                     clr       >DMA1_MODE
                     lda       #IOSERVER_DMA_BANK
                     sta       >DMA1_BANK

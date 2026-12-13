@@ -59,9 +59,12 @@ start               bra       main
 main                orcc      #$50
                     lds       #STAGE1_STACK
 
-* Boot from 2D drive 0.  The first 14 I/O-server sectors are the remainder
+* Boot from the DIP-selected 2D drive.  The first 14 I/O-server sectors are the remainder
 * of T0/H0 after the ROM-loaded IPL; then continue at T0/H1/S1.
-                    lda       #$80
+                    lda       >$FD23
+                    coma
+                    anda      #3
+                    ora       #$80
                     sta       >FM11_FDC_DRIVE
                     clr       >FM11_DMA0_MODE
                     lda       #IOSERVER_DMA_BANK
