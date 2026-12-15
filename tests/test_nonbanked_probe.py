@@ -10,6 +10,6 @@ assert check.index("rz") < check.index("call probebanks") < check.index("call sh
 assert check.index("jnz ramheaderbad") < check.index("call probebanks")
 assert loader.count("call probebanks") == 1
 mem = Path("command/mem.asm").read_text()
-assert 'unknownram: db "Not detected"' in mem
+assert 'unknownram: db "Not checked"' in mem
 assert "jp z,done             ; no inferred extra-bank allocation" in mem
 print("PASS: nonbanked loader skips probing; banked header retains validation")

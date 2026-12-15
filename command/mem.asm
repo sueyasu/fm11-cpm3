@@ -294,7 +294,7 @@ fixed: db 0
 nextbank: db 0
 started: db 0
 rammsg: db 13,10,"Physical RAM   : $"
-unknownram: db "Not detected",13,10,"$"
+unknownram: db "Not checked",13,10,"$"
 kib: db " KiB",13,10,"$"
 sysmsg: db "System         : $"
 banked: db "Banked CP/M 3",13,10,"$"
