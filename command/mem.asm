@@ -42,10 +42,19 @@ sigloop:
         ld (flags),a
         ld (ramkib),hl
         ld a,b
+        or a
+        jr nz,knownbanks
+        ld a,(flags)
+        and 1
+        jp nz,unsupported
+        xor a
+        jr savebanks
+knownbanks:
         cp 2
         jp c,unsupported
         cp 17
         jp nc,unsupported
+savebanks:
         ld (banks),a
         ld a,c
         cp 2
@@ -54,6 +63,12 @@ sigloop:
         ld de,rammsg
         call puts
         ld a,(banks)
+        or a
+        jr nz,printcapacity
+        ld de,unknownram
+        call puts
+        jr capacitydone
+printcapacity:
         ld l,a
         ld h,0
         add hl,hl
@@ -65,6 +80,7 @@ sigloop:
         call decimal
         ld de,kib
         call puts
+capacitydone:
         ld de,sysmsg
         call puts
         ld a,(flags)
@@ -172,6 +188,9 @@ bank2free:
 nonmap:
         ld de,nonmap0
         call puts
+        ld a,(banks)
+        or a
+        jp z,done             ; no inferred extra-bank allocation
         ld de,nonmap1
         call puts
         ld a,2
@@ -275,6 +294,7 @@ fixed: db 0
 nextbank: db 0
 started: db 0
 rammsg: db 13,10,"Physical RAM   : $"
+unknownram: db "Not detected",13,10,"$"
 kib: db " KiB",13,10,"$"
 sysmsg: db "System         : $"
 banked: db "Banked CP/M 3",13,10,"$"

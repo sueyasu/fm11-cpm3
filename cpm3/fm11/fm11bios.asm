@@ -206,7 +206,8 @@ savedrv: db 0
 ; FM-11 extension at BIOS base + 90 (first reserved vector).
 ; Signature at entry+3 permits detection without calling an old BIOS.
 ; Version 1 returns A=flags (bit 0 banked, bit 1 hash, bit 2 CCP),
-; B=detected physical bank count, C=fixed physical bank.
+; B=detected physical bank count (0 = not detected in nonbanked mode),
+; C=fixed physical bank.
 ; No bank switching or disk I/O. Callable from the TPA.
 ?meminfo:
         jmp memquery

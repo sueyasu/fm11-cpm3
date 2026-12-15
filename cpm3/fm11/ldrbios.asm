@@ -63,10 +63,10 @@ boot:   di
         sta fixedbank
         sta bankreg
         sta dmabank
-        call probebanks
-        cpi 2
-        jc stop
+        ; Zero means capacity has not been detected.
         xra a
+        sta ramcount
+        sta 0fbf2h
         sta trackh
         sta trackl
         sta sectorh
@@ -173,10 +173,9 @@ probedone:
 ; Loader header bytes 6..10 carry FM11 + required physical bank count.
 ; Called before any system payload is loaded, with header at 0080h.
 checkram:
-        call showram
         lda 0083h
         ora a
-        rz
+        rz      ; nonbanked: no probe or RAM message
         lxi h,0086h
         lxi d,rammagic
         mvi b,4
@@ -195,7 +194,12 @@ checkmagic:
         jnc ramheaderbad
         ani 1
         jnz ramheaderbad
-        mov b,m
+        mov a,m
+        push psw
+        call probebanks
+        call showram
+        pop psw
+        mov b,a
         lda ramcount
         cmp b
         rnc
