@@ -50,7 +50,7 @@ Build outputs do not replace the pinned imported files. Compare rebuilt modules 
     make boot8088-2hd BANKED=1
     make boot-hdd BANKED=1
 
-BANKED defaults to 0. Omit RAM_KIB. Banked output goes to build/images/banked; nonbanked to build/images. For 8088 compatibility use MULTI_SECTOR=0 CONSOLE_IRQ=0. Do not run separate make processes against shared staging directories concurrently. Existing HDD images are never overwritten. See regression.md for the full matrix.
+BANKED defaults to 0. Omit RAM_KIB. Banked output goes to build/images/banked; nonbanked to build/images. Both CPU targets default to MULTI_SECTOR=0 CONSOLE_IRQ=1. MULTI_SECTOR=1 is optional for comparison; CONSOLE_IRQ=0 selects 8088 polling. The 6809 CWAI input path is unchanged. Do not run separate make processes against shared staging directories concurrently. Existing HDD images are never overwritten. See regression.md for the full matrix.
 
 ## Expected CCP/loader phase diagnostics
 

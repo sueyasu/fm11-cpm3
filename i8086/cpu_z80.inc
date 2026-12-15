@@ -25,6 +25,10 @@ start:
     mov word [es:1],0xf200
 %endif
     mov word [es:3],0
+    ; Initial bank only: never change the guest's bank on later hand-offs.
+    mov dx,0xfd2f
+    mov al,1
+    out dx,al
 
 ; The OUT suspends the 8088 until the Z80 posts a request and yields.
 ; Keep the suspended native stack independent of CP/M's Z80 stack.
@@ -32,6 +36,6 @@ cpu_service_loop:
     mov dx,0xfd05
     mov al,1
     out dx,al
-    nop
+    times 5 nop
     call server_dispatch
     jmp cpu_service_loop

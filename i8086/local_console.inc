@@ -291,12 +291,14 @@ local_conin:
 %if CONSOLE_IRQ
     cmp byte [local_irq_enabled],0
     je .wait
-    ; Native server owns the CPU; interrupt shadow makes the
-    ; enable-and-HLT pair atomic. All other PIC inputs are masked.
+    ; Native server owns the CPU with IF=0. Temporarily accept IRQ3.
+    ; NOP passes the STI shadow; self-exchanges are an optional
+    ; fm11-emulator idle hint without depending on HLT wakeup.
     mov al,0xf7
     out 1,al
     sti
-    hlt
+    nop
+    db 0x87,0xdb,0x87,0xd2 ; XCHG BX,BX / XCHG DX,DX
     cli
     mov al,0xff
     out 1,al
@@ -353,7 +355,7 @@ local_irq_init:
     jnz .failed
     mov byte [local_irq_enabled],1
     ; Keep other IRQs masked. Native blocking CONIN unmasks IRQ3
-    ; around HLT; V20 guest mode must retain the all-masked PIC.
+    ; around the idle hint; Z80 ownership retains the all-masked PIC.
     jmp .done
 .failed:
     mov ax,0x0c0e

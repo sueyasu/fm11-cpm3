@@ -6,7 +6,7 @@ Run `make test`, then `make cpm3-tools-test` and `make release-builds`. The latt
 
 - Both 6809+Z80 and 8088+Z80, BANKED=0 and 1, 2D/2HD/HDD boot.
 - Banked RAM: 128, 256, 1024 KiB (intermediate capacities optional); MEM, TPA, J: presence and capacity. Nonbanked: J: absent.
-- Standard and compatible ROM combinations, fast and timed FDD; repeat 8088 compatibility builds with MULTI_SECTOR=0 CONSOLE_IRQ=0.
+- Standard and compatible ROM combinations, fast and timed FDD; repeat optional 8088 polling builds with MULTI_SECTOR=0 CONSOLE_IRQ=0 and compare MULTI_SECTOR=1 if needed.
 - DIR, PIP, REN, ERA, TYPE, ED, repeated warm boot; file persistence after reset, both floppy families and HDD. Use scratch disks.
 - DEVICE CRT/TTY input/output, simultaneous output, cursor and editor keys, serial input.
 - DATE SET, DATE C, midnight rollover, warm boot retention; INITDIR and SET timestamp tests on disposable disk.

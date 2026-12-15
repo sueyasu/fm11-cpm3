@@ -275,6 +275,7 @@ iocall: sta cmd
         xra a
         sta cpuctl
         nop
+        nop     ; shared 6809/8088 image: RUN85-compatible hand-off padding
         lda status
         ret
 ; CRT and TTY use fixed hardware settings. DEVICE must not advertise

@@ -277,6 +277,7 @@ iocall: sta cmd
         xra a
         sta cpuctl
         nop
+        nop     ; shared 6809/8088 image: RUN85-compatible hand-off padding
         lda status
         ret
 const:  mvi a,10h

@@ -2,8 +2,8 @@ PYTHON ?= python3
 ZXCC ?= zxcc
 CPM_TIMEOUT ?= 120
 # Final images follow fm11-cpm80's directory convention.
-MULTI_SECTOR ?= 1
-CONSOLE_IRQ ?= $(MULTI_SECTOR)
+MULTI_SECTOR ?= 0
+CONSOLE_IRQ ?= 1
 ifneq ($(filter $(MULTI_SECTOR),0 1),$(MULTI_SECTOR))
 $(error MULTI_SECTOR must be 0 or 1)
 endif
@@ -15,7 +15,7 @@ NATIVE8088 := build/cpm3/i8086
 ifeq ($(MULTI_SECTOR)$(CONSOLE_IRQ),00)
 IMAGE_ROOT := build/compat
 NATIVE8088 := build/cpm3/compat/i8086
-else ifneq ($(MULTI_SECTOR)$(CONSOLE_IRQ),11)
+else ifneq ($(MULTI_SECTOR)$(CONSOLE_IRQ),01)
 IMAGE_ROOT := build/multi$(MULTI_SECTOR)-irq$(CONSOLE_IRQ)
 NATIVE8088 := build/cpm3/multi$(MULTI_SECTOR)-irq$(CONSOLE_IRQ)/i8086
 endif
@@ -42,9 +42,10 @@ cpm3-core: prepare
 	$(MAKE) -C build/cpm3/core ZXCC="$(ZXCC)" CPM_TIMEOUT="$(CPM_TIMEOUT)" bdos3.spr bnkbdos3.spr resbdos3.spr cpmldr.rel ccp.com
 	$(PYTHON) tools/prepare_cpm3.py --check-core
 clean:
-	rm -rf build/cpm3 build/images build/compat/images build/multi0-irq1/images build/multi1-irq0/images
+	rm -rf build/cpm3 build/images build/compat/images build/multi1-irq1/images build/multi1-irq0/images
 
 LWASM ?= lwasm
+LWASM_FLAGS := -DMULTI_SECTOR=$(MULTI_SECTOR)
 LDR_BUILD := build/cpm3/loader
 .PHONY: cpm3-loader cpm3-loader-2d
 cpm3-loader: cpm3-core
@@ -63,10 +64,10 @@ cpm3-loader: cpm3-core
 	cd $(LDR_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" link.com '+-cpmldr=cpmldr,ldrbios[oc]' > cpmldr.com.log 2>&1
 	cat $(LDR_BUILD)/cpmldr.com.log
 	test -s $(LDR_BUILD)/cpmldr.com
-	$(LWASM) --6809 --format=raw --define=CPM3_LOADER=1 -I include/6809 -I m6809 --list=$(LDR_BUILD)/ioserver.lst --symbols -o $(LDR_BUILD)/ioserver.bin m6809/ioserver.asm
-	$(LWASM) --6809 --format=raw -o $(LDR_BUILD)/ipl_2d.bin m6809/ipl_2d.asm
-	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_2hd.bin m6809/ipl_2hd.asm
-	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_hdd.bin m6809/ipl_hdd.asm
+	$(LWASM) $(LWASM_FLAGS) --6809 --format=raw --define=CPM3_LOADER=1 -I include/6809 -I m6809 --list=$(LDR_BUILD)/ioserver.lst --symbols -o $(LDR_BUILD)/ioserver.bin m6809/ioserver.asm
+	$(LWASM) $(LWASM_FLAGS) --6809 --format=raw -o $(LDR_BUILD)/ipl_2d.bin m6809/ipl_2d.asm
+	$(LWASM) $(LWASM_FLAGS) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_2hd.bin m6809/ipl_2hd.asm
+	$(LWASM) $(LWASM_FLAGS) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_hdd.bin m6809/ipl_hdd.asm
 	$(PYTHON) -c 'from pathlib import Path; p=Path("$(LDR_BUILD)"); sizes=[(p/n,limit) for n,limit in (("ioserver.bin",0x1800),("ipl_2d.bin",512),("ipl_2hd.bin",512),("ipl_hdd.bin",512))]; print("\\n".join(f"{f}: {f.stat().st_size}/{limit} bytes" for f,limit in sizes)); assert all(0 < f.stat().st_size <= limit for f,limit in sizes), "native boot slot exceeded"'
 cpm3-loader-2d: cpm3-loader
 	$(PYTHON) tools/mk_cpm3_loader.py --ipl $(LDR_BUILD)/ipl_2d.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(IMAGE_BUILD)
@@ -151,12 +152,17 @@ test: check
 	$(PYTHON) tests/test_raw2d88.py
 	$(PYTHON) tests/test_runtime_layout.py
 	$(PYTHON) tests/test_boot_drive.py
+	$(PYTHON) tests/test_native_compat.py
 
 # Sequential builds share staging directories. Existing HDD images are
 # deliberately protected; move them aside before running this target.
 release-builds: test
 	@set -e; for bank in 0 1; do \
 	  for target in boot-2d boot-2hd boot-hdd boot8088-2d boot8088-2hd boot8088-hdd; do \
-	    $(MAKE) $$target BANKED=$$bank MULTI_SECTOR=1 CONSOLE_IRQ=1; \
+	    $(MAKE) $$target BANKED=$bank MULTI_SECTOR=$(MULTI_SECTOR) CONSOLE_IRQ=$(CONSOLE_IRQ); \
 	  done; \
 	done
+
+.PHONY: test-native-compat
+test-native-compat: cpm3-loader cpm3-native8088
+	$(PYTHON) tests/test_native_compat.py $(LDR_BUILD) $(NATIVE8088) $(MULTI_SECTOR) $(CONSOLE_IRQ)
