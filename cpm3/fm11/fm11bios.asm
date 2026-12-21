@@ -80,7 +80,8 @@ signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
 ?rlccp:
         call ?fmsync
         ora a
-        jnz ccpfail
+        lxi h,flusherr
+        jnz ccpfatal
         if dynhash
         lda ccpcached
         ora a
@@ -109,6 +110,11 @@ clearf: mov m,a
         inx h
         dcr b
         jnz clearf
+        ; Report CCP open/read errors here, rather than allowing the
+        ; default BDOS physical-error handler to re-enter warm boot.
+        mvi e,0ffh
+        mvi c,45
+        call 5
         lxi d,ccpfcb
         mvi c,15
         call 5
@@ -138,6 +144,9 @@ ccpread:
         jnz ccpread
         mvi c,16
         lxi d,ccpfcb
+        call 5
+        mvi e,0
+        mvi c,45
         call 5
         lda saveusr
         mov e,a
@@ -191,11 +200,13 @@ ccpcached: db 0
         endif
 ccpfail:
         lxi h,ccperr
+ccpfatal:
         call ?pmsg
         di
 ccphalt: hlt
         jmp ccphalt
-ccperr: db 13,10,'BIOS: CCP.COM load or flush error',13,10,0
+flusherr: db 13,10,'BIOS: Cache flush error',13,10,0
+ccperr: db 13,10,'BIOS: CCP.COM load error',13,10,0
 ccpfcb: db 1,'CCP     COM'
         ds 24
 ccpload: dw 0
