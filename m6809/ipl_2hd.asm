@@ -56,8 +56,9 @@ main                orcc      #$50
                     ldd       #IOSERVER_H0_SECTORS*128
                     lbsr      read_run
                     lbcs      boot_error
-                    lda       #1
+                    lda       #$41           ; head 1, MFM
                     sta       >STDFDC_SIDE
+                    lda       #1
                     sta       >STDFDC_SECTOR
                     ldx       #IOSERVER_DMA_ADDR+IOSERVER_H0_SECTORS*128
                     ldd       #IOSERVER_H1_SECTORS*256

@@ -4,7 +4,7 @@
 * 8 KiB resident window.  The IPL currently loads the image at physical
 * $12000 and maps logical $D000-$DFFF to physical $12000-$12FFF; logical
 * $E000-$EFFF maps to physical $13000-$13FFF. The image including
-* workspace may occupy D000-E7FF; E800-EFFF is reserved for the stack.
+* workspace may occupy D000-E7FF; E800-E8FF is private DMA workspace; E900-EFFF is the stack.
 *
 * A on entry is the logical boot drive (0..8), as on 8088.
 * A:-D: map to 2D, E:-H: to 2HD, I: to HDD.
@@ -38,6 +38,7 @@ SYSTEM_TRACK    equ    1
 CACHE_PAGE_BASE equ    $1C
 CACHE_MAX_SECTORS equ  32
 * Private E800-EFFF maps to physical 13800-13FFF; never use CP/M TPA.
+PhysBuf             equ $E800   * 256-byte DMA scratch, not loaded from disk
 IOSERVER_STACK_TOP equ $F000
 
         org     $D000
@@ -966,6 +967,12 @@ StdFdcSelect
         sta     STDFDC_DRIVE
         lda     PhysSide
         anda    #$01
+        bne     SpsMfm
+        tst     PhysTrack
+        beq     SpsSide
+SpsMfm
+        ora     #$40
+SpsSide
         sta     STDFDC_SIDE
         lda     STDFDC_IRQ
         lda     ,x
@@ -1540,6 +1547,5 @@ HddTotalTracks  rmb     2
 HddDsm          rmb     2
 HddLba          rmb     3
 HddResult       rmb     10
-PhysBuf         rmb     256
 * Emit a final byte so the binary-size check includes trailing workspace.
 IoServerEndMarker fcb   0
