@@ -274,7 +274,7 @@ reload_system:
     mov al,[boot_drive]
     mov ah,0x44
     mov cx,0x0101
-    mov byte [fdc_raw],0
+    mov byte [disk_raw],0
     call fdc2d_transfer
     mov byte [fdc_run],0
     ret
@@ -284,7 +284,7 @@ reload_system:
     mov bp,cx
     mov cx,0x0101
     mov byte [fdc_run],1
-    mov byte [fdc_raw],0
+    mov byte [disk_raw],0
 .single:
     mov al,[boot_drive]
     mov ah,0x44
@@ -619,3 +619,4 @@ cur_sector dw 0
 %include "i8086/local_console.inc"
 %include "i8086/ansi_console.inc"
 times NATIVE_SLOT-($-$$) db 0
+
