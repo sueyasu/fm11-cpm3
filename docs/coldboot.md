@@ -1,9 +1,14 @@
 # Cold boot (6809+Z80 FDD path)
 
+> **Historical reference:** this document describes the CP/M 2.2
+> reference build (`Makefile.cpm22-reference`), not the current
+> CP/M 3 system. For the current build and layout see
+> [cpm3-build.md](cpm3-build.md), [hardware.md](hardware.md) and
+> the top-level README.
+
 This document details the MC6809 2D/2HD floppy boot path.
 The 6809+Z80 HDD, 8088+Z80 and V20 boot paths are described in
-[boot-hdd.md](boot-hdd.md), [8088-z80.md](8088-z80.md) and
-[v20.md](v20.md). The floppy IPL remains in cylinder 0.
+[boot-hdd.md](boot-hdd.md) and [8088-z80.md](8088-z80.md). The floppy IPL remains in cylinder 0.
 
 ## ROM-loaded IPL
 

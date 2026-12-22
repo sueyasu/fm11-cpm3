@@ -1,5 +1,11 @@
 # FM-11 CP/M-80 whole-HDD boot
 
+> **Historical reference:** this document describes the CP/M 2.2
+> reference build (`Makefile.cpm22-reference`), not the current
+> CP/M 3 system. For the current build and layout see
+> [cpm3-build.md](cpm3-build.md), [hardware.md](hardware.md) and
+> the top-level README.
+
 One physical MDC HDD maps to I:, with the same filesystem as the CP/M-86
 whole-HDD data area. All nine models in [hdd-data.md](hdd-data.md) are
 supported by design for all three CPU backends.

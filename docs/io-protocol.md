@@ -1,5 +1,11 @@
 # FM-11 CP/M-80 I/O protocol
 
+> **Historical reference:** this document describes the CP/M 2.2
+> reference build (`Makefile.cpm22-reference`), not the current
+> CP/M 3 system. For the current build and layout see
+> [cpm3-build.md](cpm3-build.md), [hardware.md](hardware.md) and
+> the top-level README.
+
 The Z80 card does not use the FM-11 peripheral bus as a general-purpose Z80 I/O bus. The implementation therefore follows the hardware architecture rather than attempting direct Z80 FDC access.
 
 ## CPU hand-off

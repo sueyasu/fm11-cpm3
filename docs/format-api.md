@@ -1,5 +1,11 @@
 # FORMAT physical disk API
 
+> **Historical reference:** this document describes the CP/M 2.2
+> reference build (`Makefile.cpm22-reference`), not the current
+> CP/M 3 system. For the current build and layout see
+> [cpm3-build.md](cpm3-build.md), [hardware.md](hardware.md) and
+> the top-level README.
+
 One new JMP vector follows CACHE_SYNC (F233h) and CACHE_RESET (F236h):
 RAW_DISK_API at F239h (BIOS base + 39h). Standard 17 vectors and the
 existing extensions are unchanged. Use the WBOOT vector at page zero

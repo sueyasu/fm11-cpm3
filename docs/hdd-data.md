@@ -1,5 +1,11 @@
 # MDC HDD data drive (6809+Z80, 8088+Z80 and V20)
 
+> **Historical reference:** this document describes the CP/M 2.2
+> reference build (`Makefile.cpm22-reference`), not the current
+> CP/M 3 system. For the current build and layout see
+> [cpm3-build.md](cpm3-build.md), [hardware.md](hardware.md) and
+> the top-level README.
+
 Boot from 2D, 2HD or directly from HDD with the standard FM-11 ROM.
 I: maps the entire single MDC HDD,
 with the same filesystem as fm11-cpm86: 256-byte physical sectors,

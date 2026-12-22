@@ -1,5 +1,11 @@
 # FM-11 CP/M disk formats
 
+> **Historical reference:** this document describes the CP/M 2.2
+> reference build (`Makefile.cpm22-reference`), not the current
+> CP/M 3 system. For the current build and layout see
+> [cpm3-build.md](cpm3-build.md), [hardware.md](hardware.md) and
+> the top-level README.
+
 FM-11 CP/M-80 disk layouts for 6809+Z80, 8088+Z80 and NEC V20.
 All three configurations share the same 2D, 2HD and HDD filesystem formats.
 
