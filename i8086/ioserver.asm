@@ -603,8 +603,6 @@ fdc_check_write:
 %include "i8086/raw_disk.inc"
 
 boot_drive db 0
-load_position dw 0
-load_head db 0
 request_dma dw 0
 cur_disk db 0
 cur_track dw 0

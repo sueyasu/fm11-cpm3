@@ -158,16 +158,6 @@ local_native_rect:
     pop ax
     ret
 
-local_puts:
-.next:
-    lodsb
-    or al,al
-    jz .end
-    call local_putc
-    jmp short .next
-.end:
-    ret
-
 ; Store locally fetched bytes to make CONST non-destructive.
 ; Arrow keys are delivered as ESC [ A/B/C/D.
 ; 0114h is the FM-11 DEL key; INKEY2 other extended codes ignored.

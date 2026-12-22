@@ -33,6 +33,14 @@ if len(sys.argv) > 1:
     for family, port in (("2d",0x18),("2hd",0x30)):
         blob = (m09 / f"ipl_{family}.bin").read_bytes()
         assert bytes((0x86,0x90 if multi else 0x80,0xb7,0xfd,port)) in blob
+    # Both sector paths must select the read/write mask from command bit 5.
+    selector = bytes.fromhex("85 20 26 04 86 9c 20 02 86 fc")
+    server = (m09 / "ioserver.bin").read_bytes()
+    target = server.index(selector)
+    # TFR B,A / LBSR (RAW), STA ,Y / LBSR (shared cache/boot).
+    for prefix in (bytes.fromhex("1f 98 17"), bytes.fromhex("a7 a4 17")):
+        assert any(i + 5 + int.from_bytes(server[i+3:i+5], "big", signed=True) == target
+                   for i in range(len(server)-4) if server[i:i+3] == prefix)
     server = (x86 / "ioserver.bin").read_bytes()
     assert bytes.fromhex("ba 2f fd b0 01 ee ba 05 fd b0 01 ee 90 90 90 90 90 e8") in server
     assert bytes.fromhex("fb 90 87 db 87 d2 fa") in server
