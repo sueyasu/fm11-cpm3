@@ -149,6 +149,7 @@ test: check
 	$(PYTHON) tests/test_runtime_layout.py
 	$(PYTHON) tests/test_boot_drive.py
 	$(PYTHON) tests/test_native_irq.py
+	$(PYTHON) tests/check_raw_cache_positions.py
 	$(PYTHON) tests/test_nonbanked_probe.py
 
 # Sequential builds share staging directories. Existing HDD images are
