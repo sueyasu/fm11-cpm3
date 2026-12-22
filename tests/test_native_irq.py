@@ -1,11 +1,16 @@
-"""Host and optional assembled checks of the native compatibility profile."""
+"""Host and optional assembled checks of the native DMA profiles and IRQ input."""
 from pathlib import Path
 import sys
 
 def read(p):
     return Path(p).read_text()
 make = read("Makefile")
-assert "MULTI_SECTOR ?= 0" in make and "CONSOLE_IRQ ?= 1" in make
+assert "MULTI_SECTOR ?= 0" in make
+assert "-DCONSOLE_IRQ" not in make
+assert "build/compat" not in make
+assert "CONSOLE_IRQ" not in read("i8086/local_console.inc")
+assert "CONSOLE_IRQ" not in read("i8086/ioserver.asm")
+assert "call local_irq_init" in read("i8086/ioserver.asm")
 assert "LWASM_FLAGS := -DMULTI_SECTOR=$(MULTI_SECTOR)" in make
 for p in ("cpm3/fm11/fm11bios.asm", "cpm3/fm11/ldrbios.asm"):
     assert "sta cpuctl\n        nop\n        nop" in read(p)
@@ -20,7 +25,7 @@ for p in ("m6809/ipl_2d.asm", "m6809/ipl_2hd.asm", "m6809/ioserver.asm"):
 assert "#IOSERVER_DMA_ADDR+IOSERVER_H0_SECTORS*128" in read("m6809/ipl_2hd.asm")
 if len(sys.argv) > 1:
     m09, x86 = map(Path, sys.argv[1:3])
-    multi, irq = map(int, sys.argv[3:])
+    multi = int(sys.argv[3])
     for folder in (m09,x86):
         assert 0 < (folder / "ioserver.bin").stat().st_size <= 0x1800
         for name in ("ipl_2d.bin","ipl_2hd.bin","ipl_hdd.bin"):
@@ -30,5 +35,6 @@ if len(sys.argv) > 1:
         assert bytes((0x86,0x90 if multi else 0x80,0xb7,0xfd,port)) in blob
     server = (x86 / "ioserver.bin").read_bytes()
     assert bytes.fromhex("ba 2f fd b0 01 ee ba 05 fd b0 01 ee 90 90 90 90 90 e8") in server
-    assert (bytes.fromhex("fb 90 87 db 87 d2 fa") in server) == bool(irq)
+    assert bytes.fromhex("fb 90 87 db 87 d2 fa") in server
 print("PASS: native DMA defaults and portable CPU/IRQ hand-off")
+

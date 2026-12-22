@@ -50,8 +50,9 @@ Build outputs do not replace the pinned imported files. Compare rebuilt modules 
     make boot8088-2hd BANKED=1
     make boot-hdd BANKED=1
 
-BANKED defaults to 0. Omit RAM_KIB. Banked output goes to build/images/banked; nonbanked to build/images. Both CPU targets default to MULTI_SECTOR=0 CONSOLE_IRQ=1. MULTI_SECTOR=1 is optional for comparison; CONSOLE_IRQ=0 selects 8088 polling. The 6809 CWAI input path is unchanged. Do not run separate make processes against shared staging directories concurrently. Existing HDD images are never overwritten. See regression.md for the full matrix.
+BANKED defaults to 0. Omit RAM_KIB. Banked output goes to build/images/banked; nonbanked to build/images. Both CPU targets default to MULTI_SECTOR=0 (single-sector DMA). MULTI_SECTOR=1 is optional for comparison; its images go to build/multi1/images (banked: build/multi1/images/banked). Keyboard input is always interrupt-driven in the build: 6809 FIRQ/CWAI or 8088 IRQ without HLT. The runtime INKEY2 fallback remains if IRQ initialization fails. Run make test-native-irq for the selected DMA profile, or make test-variants for both. Do not run separate make processes against shared staging directories concurrently. Existing HDD images are never overwritten. See regression.md for the full matrix.
 
 ## Expected CCP/loader phase diagnostics
 
 The original loader3.asm deliberately defines forward EQU symbols to expose the loader addresses. The checker permits only these known phase diagnostics in loader3.rel.log and ccp3.hex.log, requires all ten loader address diagnostics, and compares their values against the fixed CCP addresses in the imported ccp3.asm. Other assembler diagnostics remain fatal.
+
