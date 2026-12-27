@@ -53,7 +53,6 @@ FM11_SUB_SHARED equ     $FC80
 SUB_CHAR_OUT    equ     $12
 SUB_INKEY2      equ     $2D
 SUB_HALT        equ     $80
-SUB_WAIT_MAX    equ     $FFFF
 
 * Native window D000-EFFF maps physical 12000-13FFF (opposite bank).
 * The C000 window maps arbitrary physical RAM pages.

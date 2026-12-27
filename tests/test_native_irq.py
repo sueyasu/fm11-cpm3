@@ -20,6 +20,23 @@ for p in ("cpm3/fm11/fm11bios.asm", "cpm3/fm11/ldrbios.asm"):
 handoff = read("i8086/cpu_z80.inc")
 assert "mov dx,0xfd2f\n    mov al,1\n    out dx,al" in handoff.split("cpu_service_loop:")[0]
 assert "out dx,al\n    times 5 nop" in handoff
+local = read("i8086/local_console.inc")
+server = read("i8086/ioserver.asm")
+# READY, HALT and DONE all share a real-time, half-second PTM deadline.
+sub = local.split("local_subcall:", 1)[1].split("sub_wait:", 1)[0]
+assert sub.count("call sub_wait") == 3 and "mov cx,0xffff" not in sub
+assert "jnc .install\n    xor al,al\n    out dx,al" in sub  # release on HALT failure
+wait_sub = local.split("sub_wait:", 1)[1].split(".ok:", 1)[0]
+assert "call sub_timer_start" in wait_sub and "call disk_timer_pending" in wait_sub
+assert "mov ax,0xaf04" in server and "mov ax,0x9f8c" in server
+server09 = Path("m6809/ioserver.asm").read_text()
+sub09 = server09.split("\nLpcStart\n", 1)[1].split("\nLpcWait\n", 1)[0]
+assert sub09.count("lbsr    LpcWait") == 3 and "SUB_WAIT_MAX" not in sub09
+assert "bcc     LpcInstall\n        clr     >CPUCTL" in sub09
+wait09 = server09.split("\nLpcWait\n", 1)[1].split("\nLpcWaitOk\n", 1)[0]
+assert "lbsr    SubTimerStart" in wait09 and "lbsr    DiskTimerPending" in wait09
+assert "ldd     #1199" in server09 and "ldd     #35999" in server09
+
 wait = read("i8086/local_console.inc").split("local_conin:")[1].split("local_key_valid   db")[0]
 assert "\n    hlt" not in wait
 assert "sti\n    nop\n    db 0x87,0xdb,0x87,0xd2 ;" in wait
