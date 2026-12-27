@@ -2,19 +2,14 @@ PYTHON ?= python3
 ZXCC ?= zxcc
 CPM_TIMEOUT ?= 120
 # Final images follow fm11-cpm80's directory convention.
-MULTI_SECTOR ?= 0
-ifneq ($(filter $(MULTI_SECTOR),0 1),$(MULTI_SECTOR))
-$(error MULTI_SECTOR must be 0 or 1)
+ifneq ($(origin MULTI_SECTOR),undefined)
+$(error MULTI_SECTOR has been removed; FDD DMA always uses single sectors)
 endif
 ifneq ($(origin CONSOLE_IRQ),undefined)
 $(error CONSOLE_IRQ has been removed; keyboard IRQ input is always enabled)
 endif
 IMAGE_ROOT := build
 NATIVE8088 := build/cpm3/i8086
-ifeq ($(MULTI_SECTOR),1)
-IMAGE_ROOT := build/multi1
-NATIVE8088 := build/cpm3/multi1/i8086
-endif
 BANKED ?= 0
 RAM_KIB ?= 128
 ifneq ($(RAM_KIB),128)
@@ -38,10 +33,9 @@ cpm3-core: prepare
 	$(MAKE) -C build/cpm3/core ZXCC="$(ZXCC)" CPM_TIMEOUT="$(CPM_TIMEOUT)" bdos3.spr bnkbdos3.spr resbdos3.spr cpmldr.rel ccp.com
 	$(PYTHON) tools/prepare_cpm3.py --check-core
 clean:
-	rm -rf build/cpm3 build/images build/multi1/images
+	rm -rf build/cpm3 build/images
 
 LWASM ?= lwasm
-LWASM_FLAGS := -DMULTI_SECTOR=$(MULTI_SECTOR)
 LDR_BUILD := build/cpm3/loader
 .PHONY: cpm3-loader cpm3-loader-2d
 cpm3-loader: cpm3-core
@@ -60,10 +54,10 @@ cpm3-loader: cpm3-core
 	cd $(LDR_BUILD) && timeout --foreground "$(CPM_TIMEOUT)s" "$(ZXCC)" link.com '+-cpmldr=cpmldr,ldrbios[oc]' > cpmldr.com.log 2>&1
 	cat $(LDR_BUILD)/cpmldr.com.log
 	test -s $(LDR_BUILD)/cpmldr.com
-	$(LWASM) $(LWASM_FLAGS) --6809 --format=raw --define=CPM3_LOADER=1 -I include/6809 -I m6809 --list=$(LDR_BUILD)/ioserver.lst --symbols -o $(LDR_BUILD)/ioserver.bin m6809/ioserver.asm
-	$(LWASM) $(LWASM_FLAGS) --6809 --format=raw -o $(LDR_BUILD)/ipl_2d.bin m6809/ipl_2d.asm
-	$(LWASM) $(LWASM_FLAGS) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_2hd.bin m6809/ipl_2hd.asm
-	$(LWASM) $(LWASM_FLAGS) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_hdd.bin m6809/ipl_hdd.asm
+	$(LWASM) --6809 --format=raw --define=CPM3_LOADER=1 -I include/6809 -I m6809 --list=$(LDR_BUILD)/ioserver.lst --symbols -o $(LDR_BUILD)/ioserver.bin m6809/ioserver.asm
+	$(LWASM) --6809 --format=raw -o $(LDR_BUILD)/ipl_2d.bin m6809/ipl_2d.asm
+	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_2hd.bin m6809/ipl_2hd.asm
+	$(LWASM) --6809 --format=raw -I include/6809 -o $(LDR_BUILD)/ipl_hdd.bin m6809/ipl_hdd.asm
 	$(PYTHON) -c 'from pathlib import Path; p=Path("$(LDR_BUILD)"); sizes=[(p/n,limit) for n,limit in (("ioserver.bin",0x1800),("ipl_2d.bin",512),("ipl_2hd.bin",512),("ipl_hdd.bin",512))]; print("\\n".join(f"{f}: {f.stat().st_size}/{limit} bytes" for f,limit in sizes)); assert all(0 < f.stat().st_size <= limit for f,limit in sizes), "native boot slot exceeded"'
 cpm3-loader-2d: cpm3-loader
 	$(PYTHON) tools/mk_cpm3_loader.py --ipl $(LDR_BUILD)/ipl_2d.bin --ioserver $(LDR_BUILD)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --output $(IMAGE_BUILD)
@@ -95,14 +89,13 @@ cpm3-loader-2hd: cpm3-loader
 # The Z80 system is identical for both native processors. Only the
 # reserved-track IPL and native server differ.
 NASM ?= nasm
-NASM_FLAGS := -DMULTI_SECTOR=$(MULTI_SECTOR)
 .PHONY: cpm3-native8088 boot8088-2d boot8088-2hd cpm3-loader8088-2d cpm3-loader8088-2hd
 cpm3-native8088:
 	mkdir -p $(NATIVE8088)
-	$(NASM) $(NASM_FLAGS) -DCPM3_LOADER=1 -f bin -l $(NATIVE8088)/ioserver.lst -o $(NATIVE8088)/ioserver.bin i8086/ioserver.asm
-	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_2d.bin i8086/ipl_2d.asm
-	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_2hd.bin i8086/ipl_2hd.asm
-	$(NASM) $(NASM_FLAGS) -f bin -o $(NATIVE8088)/ipl_hdd.bin i8086/ipl_hdd.asm
+	$(NASM) -DCPM3_LOADER=1 -f bin -l $(NATIVE8088)/ioserver.lst -o $(NATIVE8088)/ioserver.bin i8086/ioserver.asm
+	$(NASM) -f bin -o $(NATIVE8088)/ipl_2d.bin i8086/ipl_2d.asm
+	$(NASM) -f bin -o $(NATIVE8088)/ipl_2hd.bin i8086/ipl_2hd.asm
+	$(NASM) -f bin -o $(NATIVE8088)/ipl_hdd.bin i8086/ipl_hdd.asm
 boot8088-2d: cpm3-system cpm3-native8088
 	$(PYTHON) tools/mk_cpm3_loader.py --cpu 8088 --runtime $(BANKED_FLAG) --media $(MEDIA) --ipl $(NATIVE8088)/ipl_$(MEDIA).bin --ioserver $(NATIVE8088)/ioserver.bin --loader $(LDR_BUILD)/cpmldr.com --system $(SYS_BUILD)/cpm3.sys --ccp $(SYS_BUILD)/ccp.com --commands cpm3/dist --extra-command build/cpm3/commands/MEM.COM --extra-command build/cpm3/commands/FORMAT.COM --output $(IMAGE_BUILD)
 boot8088-2hd:
@@ -157,16 +150,11 @@ test: check
 release-builds: test
 	@set -e; for bank in 0 1; do \
 	  for target in boot-2d boot-2hd boot-hdd boot8088-2d boot8088-2hd boot8088-hdd; do \
-	    $(MAKE) $$target BANKED=$bank MULTI_SECTOR=$(MULTI_SECTOR); \
+	    $(MAKE) $$target BANKED=$bank; \
 	  done; \
 	done
 
 .PHONY: test-native-irq
 test-native-irq: cpm3-loader cpm3-native8088
-	$(PYTHON) tests/test_native_irq.py $(LDR_BUILD) $(NATIVE8088) $(MULTI_SECTOR)
+	$(PYTHON) tests/test_native_irq.py $(LDR_BUILD) $(NATIVE8088)
 
-# Build and validate both native DMA profiles sequentially (shared staging).
-.PHONY: test-variants
-test-variants: test
-	$(MAKE) MULTI_SECTOR=0 test-native-irq
-	$(MAKE) MULTI_SECTOR=1 test-native-irq

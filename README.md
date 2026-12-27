@@ -21,7 +21,7 @@ Digital Research の CP/M 3 ( CP/M Plus ) を富士通 FM-11 に移植したも�
 
 生成された D88 形式および RAW 形式のイメージは、バンクメモリー非対応版は `build/images/`、バンクメモリー対応版は `build/images/banked/` に出力されます。
 
-通常ビルドは両CPU構成でシングルセクタFDD DMA（`MULTI_SECTOR=0`）を使用します。8088側はHLTに依存しない割り込み入力、6809側はFIRQとCWAIによる入力を使用します。比較用のマルチセクタ版は `MULTI_SECTOR=1` で生成でき、出力先は `build/multi1/images/`（バンクメモリー対応版は `build/multi1/images/banked/`）です。HDD転送およびWRITE TRACKは維持します。
+両CPU構成でシングルセクタFDD DMAを使用します。8088側はHLTに依存しない割り込み入力、6809側はFIRQとCWAIによる入力を使用します。HDD転送およびWRITE TRACKは維持します。
 
 HDD イメージは拡張子 `.img` で出力されます。デフォルトの HDD モデルは M2233B です。M2243B を使用する場合は `HDD_MODEL=m2243b` を追加してください。既存の HDD イメージがある場合には、上書きせずにエラーで終了します。既存の HDD イメージを移動させてから、再度ビルドしてください。
 
