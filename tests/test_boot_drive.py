@@ -39,6 +39,14 @@ assert re.search(r"lda bootdrv\s+sta drive", loader)
 bios = read("cpm3/fm11/fm11bios.asm")
 assert re.search(r"lda bootdrv\s+sta 4\s+sta @ccpdrv", bios)
 assert re.search(r"lda bootdrv\s+inr a\s+sta ccpfcb", bios)
+# Warm boot must not select the transient's default disk: BDOS Function 13
+# resets it to A:, which can be empty on a B:/E:/I: boot. The explicit FCB
+# drive is sufficient and CCP restores the SCB default on its own.
+reload = bios.split("?rlccp:", 1)[1].split("ccpfail:", 1)[0]
+assert not re.search(r"mvi\s+c,\s*(?:14|25)\b", reload)
+assert "savedrv" not in bios
+assert re.search(r"lda saveusr\s+mov e,a\s+mvi c,32\s+call 5", reload)
+assert re.search(r"mvi e,0ffh\s+mvi c,45\s+call 5", reload)
 fmt = read("command/FORMAT.ASM")
 assert re.search(r"loadsource lda 0fbf4h\s+sta iodrv", fmt)
 assert re.search(r"parsed\s+lda target\s+lxi h,0fbf4h\s+cmp m\s+jz unsafe", fmt)

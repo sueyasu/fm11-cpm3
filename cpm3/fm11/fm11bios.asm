@@ -70,8 +70,8 @@ signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
 ; Load CCP from the boot drive on cold boot; reuse a pristine copy in
 ; extra RAM on warm boot if available.
 ; Restore the DMA and multi-sector count to their standard values;
-; use user zero while reading the system CCP. Restore the previous user/drive
-; for the CCP after loading, preserving page zero's current drive byte.
+; use user zero while reading the system CCP. Restore the previous user
+; after loading; leave the BDOS default drive for CCP initialization.
 ?ldccp:
         lda bootdrv
         mov e,a
@@ -91,9 +91,10 @@ signon: db 13,10,'FM-11 CP/M 3 - nonbanked',13,10,0
         mvi e,0ffh
         call 5
         sta saveusr
-        mvi c,25
-        call 5
-        sta savedrv
+        ; CCP FCB names the boot drive explicitly. BDOS keeps its
+        ; default drive unchanged during those file calls. Do not log
+        ; that drive in again: Function 13 may have reset it to A:,
+        ; even when A: is empty and CCP was loaded from another drive.
         mvi c,32
         mvi e,0
         call 5
@@ -152,10 +153,6 @@ ccpread:
         mov e,a
         mvi c,32
         call 5
-        lda savedrv
-        mov e,a
-        mvi c,14
-        call 5
         if dynhash
         call ccpsave
         endif
@@ -212,7 +209,6 @@ ccpfcb: db 1,'CCP     COM'
 ccpload: dw 0
 ccpleft: db 0
 saveusr: db 0
-savedrv: db 0
 
 ; FM-11 extension at BIOS base + 90 (first reserved vector).
 ; Signature at entry+3 permits detection without calling an old BIOS.
