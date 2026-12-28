@@ -362,16 +362,19 @@ SerialSend
         bra     SerialOk
 
 * UC1 mirroring must not hang the local console if USART TXRDY stays low.
-* The loop count is retained, but the wall-clock timeout is CPU-dependent.
+* Use the shared 0.5-second PTM deadline only if TXRDY is low.
         ifndef  CPM3_LOADER
 ServiceSerialMirror
-        ldx     #SER_MIRROR_WAIT
+        lda     >FM11_SER_STAT
+        bita    #I8251_TXRDY
+        bne     SerialSend
+        lbsr    SubTimerStart
 SerialMirrorWait
         lda     >FM11_SER_STAT
         bita    #I8251_TXRDY
         bne     SerialSend
-        leax    -1,x
-        bne     SerialMirrorWait
+        lbsr    DiskTimerPending
+        beq     SerialMirrorWait
         lbra    ServiceBad
         endc
 

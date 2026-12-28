@@ -162,13 +162,17 @@ server_dispatch:
 .not_listst:
     cmp al,0x17
     jne .not_mirror
-    mov cx,0xffff
     mov dx,0xfd07
+    in al,dx
+    test al,1
+    jnz serial_send
+    call sub_timer_start        ; shared 0.5-second PTM deadline
 .mirror:
     in al,dx
     test al,1
     jnz serial_send
-    loop .mirror
+    call disk_timer_pending
+    jz .mirror
     jmp failure
 .not_mirror:
 %ifdef CPM3_LOADER
