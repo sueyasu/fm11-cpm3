@@ -594,7 +594,7 @@ cur_disk db 0
 cur_track dw 0
 cur_sector dw 0
 ; PTM timer 3: 19200 Hz / 8, 15 s, continuous, no IRQ.
-; Reload clears stale timeout. Preserve registers; pending returns ZF=1.
+; Explicitly acknowledge stale timeout. Preserve registers; pending returns ZF=1.
 disk_timer_start:
     push ax
     mov ax,0x9f8c
@@ -611,6 +611,10 @@ timer_load:
     inc dx
     mov al,ah
     out dx,al
+    mov dl,0x39             ; acknowledge any stale T3 timeout
+    in al,dx
+    mov dl,0x3e             ; status then counter MSB clears flag
+    in al,dx
     popf
     pop dx
     pop ax

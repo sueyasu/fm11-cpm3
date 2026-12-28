@@ -1408,7 +1408,7 @@ CwhBad
         rts
 
 * PTM timer 3: 19200 Hz / 8, continuous, no IRQ.
-* Latch 35999 = 15 s. Reload clears old timeout; status bit 2 is sticky.
+* Latch 35999 = 15 s. Explicitly acknowledge stale timeout; status bit 2 is sticky.
 DiskTimerStart
         pshs    cc,d
         ldd     #35999
@@ -1419,6 +1419,8 @@ SubTimerStart
 TimerLoad
         orcc    #$50
         std     >$FD3E
+        lda     >$FD39          * acknowledge any stale T3 timeout
+        lda     >$FD3E          * status then counter MSB clears flag
         puls    cc,d,pc
 DiskTimerPending
         pshs    a
