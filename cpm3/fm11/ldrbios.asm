@@ -400,9 +400,9 @@ dphhd:  dw 0
         db 0,0,0,0,0,0,0,0,0,0
         dw dpbhd,0,0,dirbcb,datbcb,0
         db 0
-dpbhd:  dw 104
-        db 5,31,3
-        dw 242,127
+dpbhd:  dw 128
+        db 5,31,1
+        dw 299,127
         db 80h,0
         dw 0,2
         db 0,0

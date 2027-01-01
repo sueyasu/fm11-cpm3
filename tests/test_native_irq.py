@@ -14,7 +14,7 @@ assert "CONSOLE_IRQ" not in read("i8086/ioserver.asm")
 assert "call local_irq_init" in read("i8086/ioserver.asm")
 floppy = read("i8086/floppy.inc")
 assert "fdc_run" not in floppy and "or al,0x10" not in floppy
-assert "mov ax,255" in floppy
+assert "mov ax,255" in floppy and "mov ax,1023" in floppy
 for p in ("cpm3/fm11/fm11bios.asm", "cpm3/fm11/ldrbios.asm"):
     assert "sta cpuctl\n        nop\n        nop" in read(p)
 handoff = read("i8086/cpu_z80.inc")
@@ -42,7 +42,7 @@ assert "\n    hlt" not in wait
 assert "sti\n    nop\n    db 0x87,0xdb,0x87,0xd2 ;" in wait
 for p in ("m6809/ipl_2d.asm", "m6809/ipl_2hd.asm", "m6809/ioserver.asm"):
     assert "MULTI_SECTOR" not in read(p)
-assert "#IOSERVER_DMA_ADDR+IOSERVER_H0_SECTORS*128" in read("m6809/ipl_2hd.asm")
+assert "#IOSERVER_FIRSTSEC" in read("m6809/ipl_2hd.asm")
 if len(sys.argv) > 1:
     m09, x86 = map(Path, sys.argv[1:3])
     for folder in (m09,x86):

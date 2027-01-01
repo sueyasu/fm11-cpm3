@@ -50,7 +50,7 @@ def d88_to_raw(data, media=None):
     for index, start in enumerate(tracks):
         cyl, head = divmod(index, fmt.HEADS)
         expected_size = fmt.sector_size(cyl, head) if name == "2hd" else fmt.SECTOR_SIZE
-        expected_n = 0 if expected_size == 128 else 1
+        expected_n = 3 if name == "2hd" else 1
         spt = fmt.SECTORS_PER_SIDE
         sectors = {}
         pos, end = start, ends[start]
@@ -63,6 +63,8 @@ def d88_to_raw(data, media=None):
                 raise ValueError(f"C{cyl}/H{head}/R{r}: unexpected geometry")
             if not 1 <= r <= spt or r in sectors:
                 raise ValueError(f"C{cyl}/H{head}/R{r}: invalid or duplicate sector ID")
+            if density != 0:
+                raise ValueError(f"C{cyl}/H{head}/R{r}: non-MFM sector")
             if deleted or status:
                 raise ValueError(f"C{cyl}/H{head}/R{r}: deleted/error sector cannot be represented losslessly in RAW")
             if pos + length > end:

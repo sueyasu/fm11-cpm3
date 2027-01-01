@@ -18,7 +18,7 @@ class ConversionTest(unittest.TestCase):
                 self.assertEqual(raw2d88.d88_to_raw(d88), raw)
                 # Reverse sector storage order on first track; RAW is CHR ordered.
                 first, second = struct.unpack_from("<II", d88, 0x20)
-                record_size = 16 + (128 if media == "2hd" else 256)
+                record_size = 16 + (1024 if media == "2hd" else 256)
                 sectors = [d88[i:i+record_size] for i in range(first, second, record_size)]
                 reordered = d88[:first] + b"".join(reversed(sectors)) + d88[second:]
                 self.assertEqual(raw2d88.d88_to_raw(reordered), raw)

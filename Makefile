@@ -141,6 +141,7 @@ test: check
 	$(PYTHON) tests/test_raw2d88.py
 	$(PYTHON) tests/test_runtime_layout.py
 	$(PYTHON) tests/test_boot_drive.py
+	$(PYTHON) tests/check_mfm_2hd.py
 	$(PYTHON) tests/test_native_irq.py
 	$(PYTHON) tests/check_raw_cache_positions.py
 	$(PYTHON) tests/test_nonbanked_probe.py

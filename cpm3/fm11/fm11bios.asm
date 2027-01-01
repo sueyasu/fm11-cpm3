@@ -1047,9 +1047,9 @@ dpbhdd: dw 64
         db 80h,0
         dw 0,4
         db 0,0
-dpbhd:  dw 104
-        db 5,31,3
-        dw 242,127
+dpbhd:  dw 128
+        db 5,31,1
+        dw 299,127
         db 80h,0
         dw 32,2
         db 0,0

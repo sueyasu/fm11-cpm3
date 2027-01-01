@@ -48,7 +48,7 @@ assert "savedrv" not in bios
 assert re.search(r"lda saveusr\s+mov e,a\s+mvi c,32\s+call 5", reload)
 assert re.search(r"mvi e,0ffh\s+mvi c,45\s+call 5", reload)
 fmt = read("command/FORMAT.ASM")
-assert re.search(r"loadsource lda 0fbf4h\s+sta iodrv", fmt)
+assert re.search(r"loadsource[\s\S]+?lda 0fbf4h\s+sta iodrv", fmt)
 assert re.search(r"parsed\s+lda target\s+lxi h,0fbf4h\s+cmp m\s+jz unsafe", fmt)
 for family in range(3):
     for unit in range(4):

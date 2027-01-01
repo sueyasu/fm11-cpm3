@@ -4,7 +4,7 @@
 * 8 KiB resident window.  The IPL currently loads the image at physical
 * $12000 and maps logical $D000-$DFFF to physical $12000-$12FFF; logical
 * $E000-$EFFF maps to physical $13000-$13FFF. The image including
-* workspace may occupy D000-E7FF; E800-E8FF is private DMA workspace; E900-EFFF is the stack.
+* workspace may occupy D000-E7FF; E800-EBFF is private DMA workspace; EC00-EFFF is the stack.
 *
 * A on entry is the logical boot drive (0..8), as on 8088.
 * A:-D: map to 2D, E:-H: to 2HD, I: to HDD.
@@ -31,11 +31,11 @@ BOOT_HDD        equ    $02
 SYSTEM_TRACK    equ    1
 
 * Two 8 KiB side-track cache windows in physical pages $1C-$1F.
-* One window holds up to 32 physical 256-byte sectors.  Lazy fill/write-back.
+* One window holds 32 x 256 or 8 x 1024-byte sectors.  Lazy fill/write-back.
 CACHE_PAGE_BASE equ    $1C
 CACHE_MAX_SECTORS equ  32
 * Private E800-EFFF maps to physical 13800-13FFF; never use CP/M TPA.
-PhysBuf             equ $E800   * 256-byte DMA scratch, not loaded from disk
+PhysBuf             equ $E800   * 1024-byte DMA scratch, not loaded from disk
 IOSERVER_STACK_TOP equ $F000
 
         org     $D000
@@ -802,19 +802,28 @@ Dls2HD
         lda     PhysTrack
         cmpa    #77
         bhs     DlsBad
-        cmpb    #104
+        cmpb    #128
         bhs     DlsBad
         clr     PhysSide
-        cmpb    #52
-        blo     DlsHaveSide
+        cmpb    #64
+        blo     DlsHDRecord
         inc     PhysSide
-        subb    #52
+        subb    #64
+DlsHDRecord
+        tfr     b,a
+        anda    #7
+        sta     PhysHalf
+        lsrb
+        lsrb
+        lsrb
+        bra     DlsPhysical
 
 DlsHaveSide
         tfr     b,a
         anda    #$01
         sta     PhysHalf
         lsrb
+DlsPhysical
         incb
         stb     PhysSector
         andcc   #$FE
@@ -877,7 +886,7 @@ FcwOK
         clra
         rts
 
-* Only drive selection/motor and the mixed-density boot side differ.
+* Only drive selection/motor and density-line control differ.
 * FdcPorts: X=6844 address/count base, Y=MB8877A register base.
 FdcPorts
         ldx     #DMA0_ADDR_H
@@ -925,11 +934,6 @@ FsDrive
         anda    #1
         tst     PhysIs2HD
         beq     FsSide
-        tsta
-        bne     FsMfm
-        tst     PhysTrack
-        beq     FsSide
-FsMfm
         ora     #$40
 FsSide
         sta     4,y
@@ -1002,6 +1006,13 @@ DmaBankMode
         abx
         rts
 
+FdcSectorSize
+        ldd     #256
+        tst     PhysIs2HD
+        beq     FssDone
+        ldd     #1024
+FssDone
+        rts
 FdcReadSector
         pshs    b,y
         lbsr    FdcSelect
@@ -1012,7 +1023,7 @@ FdcReadSector
         lda     7,y
         ldd     #PhysBuf+IOSERVER_PHYS_DELTA
         std     ,x
-        ldd     #256
+        lbsr    FdcSectorSize
         std     2,x
         ldb     PhysIs2HD
         lda     #IOSERVER_DMA_BANK
@@ -1110,19 +1121,8 @@ FdcWriteCacheRun
 FcrSetup
         lda     7,y             * acknowledge stale IRQ
         bsr     CacheDmaAddress
-        pshs    d
-        lda     PhysIs2HD
-        cmpa    #1
-        bne     FcrAddr
-        lda     PhysTrack
-        ora     PhysSide
-        bne     FcrAddr
-        ldd     #PhysBuf+IOSERVER_PHYS_DELTA
-        std     ,s
-FcrAddr
-        puls    d
         std     ,x
-        ldd     #256
+        lbsr    FdcSectorSize
         std     2,x
         ldb     PhysIs2HD       * 0/1
         lda     #(CACHE_PAGE_BASE/16)
@@ -1259,10 +1259,12 @@ WarmBootReload
         endc
 ReloadSystem
         lbsr    InitBootSystemRead
-        bcs     ReloadFail
+        lbcs    ReloadFail
         lda     PhysIs2HD
         cmpa    #2
-        beq     ReloadHdd
+        lbeq    ReloadHdd
+        tsta
+        lbne    ReloadHD
 * Use the same single-sector direct DMA path as RAW READ. U is the
 * remaining system sector count; RawFdcOnce uses U for the DMA mode.
         lda     #MBCMD_RAW_READ
@@ -1273,10 +1275,10 @@ ReloadFloppy
         pshs    u
         lbsr    RawFdcOnce
         puls    u
-        bcs     ReloadFail
+        lbcs    ReloadFail
         leau    -1,u
         cmpu    #0
-        beq     ReloadDone
+        lbeq    ReloadDone
         ldx     WBootDest
         leax    256,x
         stx     WBootDest
@@ -1290,15 +1292,40 @@ ReloadFloppy
         sta     PhysSector
         sta     PhysSide
         bra     ReloadFloppy
+ReloadHD
+        lbsr    FdcReadSector
+        lbcs    ReloadFail
+        clr     PhysHalf
+ReloadHDRecord
+        ldd     WBootDest
+        std     MBOX_DMA_H
+        pshs    u
+        lbsr    CopyReadHalfToDma
+        puls    u
+        lbcs    ReloadFail
+        ldd     WBootDest
+        addd    #128
+        std     WBootDest
+        inc     PhysHalf
+        lda     PhysHalf
+        bita    #1
+        bne     ReloadHDRecord
+        leau    -1,u
+        cmpu    #0
+        lbeq    ReloadDone
+        cmpa    #8
+        blo     ReloadHDRecord
+        inc     PhysSector
+        bra     ReloadHD
 ReloadHdd
         lbsr    HddReadWBoot
-        bcs     ReloadFail
+        lbcs    ReloadFail
         ldx     WBootDest
         leax    256,x
         stx     WBootDest
         leau    -1,u
         cmpu    #0
-        beq     ReloadDone
+        lbeq    ReloadDone
         inc     PhysSector
         lbsr    HddAdvanceBoot
         bra     ReloadHdd
@@ -1362,8 +1389,9 @@ CopyReadHalfToDma
         lbsr    MapZ80DmaWindow
         ldx     #PhysBuf
         lda     PhysHalf
-        beq     CrhSourceReady
-        leax    128,x
+        ldb     #128
+        mul
+        leax    d,x
 CrhSourceReady
         ldb     #128
 CrhLoop
@@ -1389,8 +1417,9 @@ CopyDmaToWriteHalf
         lbsr    MapZ80DmaWindow
         ldx     #PhysBuf
         lda     PhysHalf
-        beq     CwhDestReady
-        leax    128,x
+        ldb     #128
+        mul
+        leax    d,x
 CwhDestReady
         ldb     #128
 CwhLoop

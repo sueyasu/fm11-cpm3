@@ -42,9 +42,9 @@ Initial validation: boot to A>, DIR, SHOW, DEVICE, PIP TEST.COM=DIR.COM, DIR TES
 
 ## Stage 2-A: 6809+Z80 2HD
 
-Both runtime configurations expose A-D as 2D and E-H as 2HD, using the existing 128-byte mailbox sector interface. The 2HD DPB has SPT=104, BSH=5, BLM=31, EXM=3, DSM=242, DRM=127, AL0=80h, OFF=2, PSH=PSM=0. The existing 2HD IPL and server load the same CPMLDR payload from T1/H0; the loader maps its logical A to the native BOOTDRV and selects the corresponding DPB. Runtime CCP is reloaded from that boot drive, including on WBOOT after changing the current drive. GENCPM sets the CCP initial drive to A or E, respectively.
+Both runtime configurations expose A-D as 2D and E-H as 2HD, using the existing 128-byte mailbox sector interface. The 2HD DPB has SPT=128, BSH=5, BLM=31, EXM=1, DSM=299, DRM=127, AL0=80h, OFF=2, PSH=PSM=0. The existing 2HD IPL and server load the same CPMLDR payload from T1/H0; the loader maps its logical A to the native BOOTDRV and selects the corresponding DPB. Runtime CCP is reloaded from that boot drive, including on WBOOT after changing the current drive. GENCPM sets the CCP initial drive to A or E, respectively.
 
-Run make boot-2d and make boot-2hd sequentially. The 2HD output is build/images/fm11_cpm3_2hd.d88 and .raw. All final images share build/images/. Diagnostic-only make cpm3-loader-2hd is available. Do not boot with another bootable disk taking precedence. Test 2HD-only cold boot to E>, DIR, PIP, warm boot and persistence, then attach both media and test cross-drive copies. The mixed-density raw format has no padding. Original CPMLDR signon remains unchanged.
+Run make boot-2d and make boot-2hd sequentially. The 2HD output is build/images/fm11_cpm3_2hd.d88 and .raw. All final images share build/images/. Diagnostic-only make cpm3-loader-2hd is available. Do not boot with another bootable disk taking precedence. Test 2HD-only cold boot to E>, DIR, PIP, warm boot and persistence, then attach both media and test cross-drive copies. The new 2HD format uses 8 x 1024-byte MFM sectors on all tracks. Original CPMLDR signon remains unchanged.
 
 ## Stage 2-B: 8088+Z80
 
